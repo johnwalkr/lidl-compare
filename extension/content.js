@@ -52,44 +52,7 @@
     insert(node);
   }
 
-  // ---- While browsing: only a note, and only when it is cheaper elsewhere ----
-
-  function browsingNote(id) {
-    if (!known.has(id)) return null;
-    const { best } = compare(home.code, known.get(id), LIDL_SITES);
-    if (!best) return null;
-    const a = link(best, "lidlcmp-note");
-    a.append(
-      el("strong", "", priceText(best.offer)),
-      el("span", "", ` at lidl.${best.site.code.toLowerCase()}`),
-      el("span", "lidlcmp-saving", `${money(best.savingCents / 100, best.offer.currency)} cheaper`)
-    );
-    a.title = `Cheaper on ${best.site.host}. Delivery costs are not included.`;
-    return a;
-  }
-
-  function scanTiles() {
-    const ids = [];
-    for (const tile of document.querySelectorAll(".odsc-tile")) {
-      const a = tile.querySelector('a[href*="/p/"]');
-      const id = a && productId(a.getAttribute("href"));
-      if (!id) continue;
-      ids.push(id);
-      const holder = tile.querySelector(".odsc-tile__inner") || tile;
-      place(holder, id, () => browsingNote(id), (node) => holder.append(node));
-    }
-    return ids;
-  }
-
-  function scanProductPage() {
-    const id = productId(location.pathname);
-    const buy = document.querySelector(".cart-section-one"); // the price and the cart button
-    if (!id || !buy) return [];
-    place(buy.parentElement, id, () => browsingNote(id), (node) => buy.after(node));
-    return [id];
-  }
-
-  // ---- In the cart: every site's price, with a link ----
+  // ---- Every other site's price, with a link ----
 
   const STATE_TEXT = {
     same: () => "same price",
@@ -101,7 +64,7 @@
     unknown: () => "",
   };
 
-  function cartPanel(id) {
+  function pricesPanel(id) {
     const panel = el("div", "lidlcmp-panel");
     if (!known.has(id)) {
       panel.append(el("div", "lidlcmp-title", "Checking the other Lidl sites…"));
@@ -122,6 +85,43 @@
     return panel;
   }
 
+  // The same in a narrow product tile: no title, and a single line when no other site has it.
+  function tilePanel(id) {
+    if (!known.has(id)) return null;
+    const panel = pricesPanel(id);
+    panel.classList.add("lidlcmp-tile");
+    panel.querySelector(".lidlcmp-title").remove();
+    const lines = [...panel.children];
+    if (lines.every((line) => line.classList.contains("lidlcmp-missing")))
+      panel.replaceChildren(el("div", "lidlcmp-row lidlcmp-missing lidlcmp-none", "Not sold on the other Lidl sites"));
+    return panel;
+  }
+
+  // ---- While browsing ----
+
+  function scanTiles() {
+    const ids = [];
+    for (const tile of document.querySelectorAll(".odsc-tile")) {
+      const a = tile.querySelector('a[href*="/p/"]');
+      const id = a && productId(a.getAttribute("href"));
+      if (!id) continue;
+      ids.push(id);
+      const holder = tile.querySelector(".odsc-tile__inner") || tile;
+      place(holder, id, () => tilePanel(id), (node) => holder.append(node));
+    }
+    return ids;
+  }
+
+  function scanProductPage() {
+    const id = productId(location.pathname);
+    const buy = document.querySelector(".cart-section-one"); // the price and the cart button
+    if (!id || !buy) return [];
+    place(buy.parentElement, id, () => pricesPanel(id), (node) => buy.after(node));
+    return [id];
+  }
+
+  // ---- In the cart ----
+
   function scanCart() {
     const ids = [];
     for (const item of document.querySelectorAll(".cart-item")) {
@@ -130,7 +130,7 @@
       const holder = item.parentElement;
       if (!id || !holder) continue;
       ids.push(id);
-      place(holder, id, () => cartPanel(id), (node) => item.after(node));
+      place(holder, id, () => pricesPanel(id), (node) => item.after(node));
     }
     const list = document.querySelector(".cart-item-list");
     const done = [...new Set(ids)].filter((id) => known.has(id));
