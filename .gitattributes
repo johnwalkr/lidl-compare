@@ -1,0 +1,10 @@
+# Line endings: every text file uses LF (the Unix and Mac style), in the repository and in
+# the working folder, on Windows as well. Without "eol=lf", Git for Windows wants CRLF in the
+# working folder and warns "LF will be replaced by CRLF" each time a file is committed.
+# Modern editors and tools read LF on any system.
+* text=auto eol=lf
+
+# Windows scripts that need CRLF to run.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

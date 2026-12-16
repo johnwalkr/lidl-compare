@@ -1,0 +1,19 @@
+# Secrets
+.env
+.env.*
+
+# Claude Code personal overrides
+.claude/settings.local.json
+
+# OS and editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+
+# Common build output
+node_modules/
+__pycache__/
+*.pyc
+build/
+dist/
