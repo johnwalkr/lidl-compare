@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "lidl-compare",
+  "version": "0.1.0",
+  "description": "Shows when items you browse or put in the cart on a Lidl site are cheaper on the Lidl sites of nearby countries.",
+  "minimum_chrome_version": "111",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://www.lidl.de/*",
+    "https://www.lidl.be/*",
+    "https://www.lidl.fr/*",
+    "https://www.lidl.nl/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.lidl.de/*",
+        "https://www.lidl.be/*",
+        "https://www.lidl.fr/*",
+        "https://www.lidl.nl/*"
+      ],
+      "js": ["sites.js", "compare.js", "content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -4,13 +4,15 @@ A Chrome extension that checks whether the items you browse or put in the cart o
 
 ## Summary
 
-For anyone who shops online at Lidl and lives close enough to other countries to buy there instead. It will read the cart on one Lidl site, look up the same items on the others (lidl.de, lidl.be, lidl.fr and lidl.nl to start with), and show each price with a link, marking the cheaper ones. While you browse, it will only note when an item has a lower price on another site, and show that price.
+For anyone who shops online at Lidl and lives close enough to other countries to buy there instead. In the cart of one Lidl site, it looks up the same items on the others (lidl.de, lidl.be, lidl.fr and lidl.nl) and shows each price with a link, marking the cheaper ones. While you browse, it only notes when an item has a lower price on another site, and shows that price. Delivery costs, coupons and Lidl Plus prices are not taken into account.
 
-*Screenshot to come: the extension showing prices from the other Lidl sites for a cart.*
+![A cart on lidl.de: below the item, its price on lidl.be, lidl.fr and lidl.nl, with the cheaper one on lidl.nl marked in green](docs/screenshots/cart.png)
+
+![A product page on lidl.de with a green note that the item is €25 cheaper on lidl.nl](docs/screenshots/product-page.png)
 
 ## Status
 
-Just started: the requirements are written, and nothing is built yet.
+First version, ready to try: it works in the cart and while browsing on all four sites in the AI's test browser; I have not checked it yet.
 
 ## Requirements
 
@@ -53,11 +55,11 @@ Each app or program in this project is one box, with its major functions inside 
 flowchart LR
     subgraph SHOP[Lidl site being shopped on]
         A1[Shopping cart]
-        A2[Product pages]
+        A2[Product and overview pages]
     end
     subgraph EXT[lidl-compare Chrome extension]
         B1[Read the cart]
-        B2[Find the same items on the other sites]
+        B2[Look up the items, remember prices for 30 minutes]
         B3[Compare prices]
         B4[Show prices and links, mark the cheaper ones]
         B5[Read the items being browsed]
@@ -66,24 +68,48 @@ flowchart LR
         B5 --> B2
         B3 --> B6
     end
-    subgraph OTHER[Other Lidl sites]
-        C1[Product search and pages]
+    subgraph OTHER[All four Lidl sites]
+        C1[Product feed]
     end
-    A1 -- items and prices --> B1
-    A2 -- items and prices --> B5
-    B2 -- item searches --> C1
-    C1 -- prices and links --> B2
+    A1 -- product numbers --> B1
+    A2 -- product numbers --> B5
+    B2 -- product numbers --> C1
+    C1 -- prices, stock and links --> B2
 ```
 
-This is the plan; none of it is built yet.
+## How to install it
+
+There is nothing to build. In Chrome:
+
+1. Open `chrome://extensions` and switch on **Developer mode** (top right).
+2. Choose **Load unpacked** and pick the `extension` folder of this project.
+3. Open a Lidl site. Pages that were already open need a refresh.
+
+After changing the code, press the round arrow on the extension's card and refresh the Lidl page.
+
+## How it works
+
+Lidl uses the same product number on all its sites: `p100381543` is the same item on lidl.de and lidl.nl, and three extra digits name a variant, such as a colour or size. The extension reads that number from the page's links and asks each site's own product feed for its price and whether it can be ordered online.
+
+- Many items go in one request, prices are remembered for 30 minutes, and no cookies are sent.
+- An item that is sold out on another site is shown in the cart, but is not called cheaper.
+- "from" means the variants have different prices and this is the lowest. In the cart the exact variant is compared.
+- The feed is not a published service of Lidl. If Lidl changes it or the layout of its pages, the extension has to be changed too.
+- To add a Lidl site, add it to `extension/sites.js` and to both lists in `extension/manifest.json`.
 
 ## How this is tested
 
-Nothing is tested yet.
+Run the tests from the project folder with `node --test` (needs Node.js, nothing else).
 
 | Check | What it is | What it shows | Kept in the project? |
 | :- | :- | :- | :- |
-|  |  |  |  |
+| Reading product numbers | Program (`tests/compare.test.js`) | The number is found in real addresses from the Lidl sites, and not in other addresses | Yes |
+| Comparing prices | Program (`tests/compare.test.js`) | With made-up prices: cheaper, same and dearer are told apart, the biggest saving comes first, and nothing is called cheaper when it is sold out, in another currency, or has no price here | Yes |
+| Site lists | Program (`tests/compare.test.js`) | `sites.js` and `manifest.json` name the same sites | Yes |
+| On the real sites | By the AI in a test browser (Chromium) on 16 December 2026 | On all four sites, a product page and a cart with one item showed the right result for that day's prices. Also on lidl.de: a cart with two items, changing a quantity, and notes on an overview page | No (one-off) |
+| A site that does not answer | By the AI in a test browser on 16 December 2026 | With lidl.nl made to fail, the cart said it could not be checked instead of claiming nothing was cheaper | No (one-off) |
+
+The tests do not notice when Lidl changes its pages or its feed. Not checked: being signed in, Lidl Plus prices, the phone layout, and my own Chrome.
 
 ## How this was made
 

@@ -1,0 +1,53 @@
+/* Spacing is !important because the cart page resets it for everything on the page. */
+.lidlcmp,
+.lidlcmp-summary {
+  box-sizing: border-box;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #1c1c1c;
+}
+
+a.lidlcmp-note {
+  position: relative;
+  z-index: 5; /* above the link that covers a whole product tile */
+  display: block;
+  margin: 8px 0 !important;
+  padding: 6px 10px !important;
+  border-left: 4px solid #0a7a3d;
+  border-radius: 4px;
+  background: #e6f6ec;
+  text-decoration: none;
+}
+a.lidlcmp-note:hover { background: #d2eedd; }
+.lidlcmp-saving { display: block; color: #0a7a3d; font-weight: 700; }
+
+.lidlcmp-panel {
+  margin: 4px 0 16px !important;
+  padding: 10px 12px !important;
+  border: 1px solid #d5d9dd;
+  border-radius: 6px;
+  background: #f8f9fa;
+}
+.lidlcmp-title { margin-bottom: 4px !important; font-weight: 700; }
+.lidlcmp-row {
+  display: grid;
+  grid-template-columns: 70px 110px 1fr;
+  gap: 8px;
+  padding: 3px 6px !important;
+  border-radius: 4px;
+}
+.lidlcmp-row a.lidlcmp-price { color: #0050aa; text-decoration: underline; }
+.lidlcmp-row.lidlcmp-cheaper { background: #d2eedd; font-weight: 700; }
+.lidlcmp-row.lidlcmp-cheaper .lidlcmp-state { color: #0a7a3d; }
+.lidlcmp-row.lidlcmp-missing,
+.lidlcmp-row.lidlcmp-error,
+.lidlcmp-row.lidlcmp-unavailable { color: #5f6368; }
+
+.lidlcmp-summary {
+  margin: 12px 0 !important;
+  padding: 10px 12px !important;
+  border-radius: 6px;
+  background: #f1f3f4;
+  font-weight: 700;
+}
+.lidlcmp-summary.lidlcmp-found { background: #e6f6ec; color: #0a7a3d; }
