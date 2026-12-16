@@ -18,6 +18,13 @@
     return parts;
   }
 
+  // True when a site's answer means "stop asking", rather than a passing fault.
+  // A page instead of data is usually a check for robots.
+  function isRefusal(status, contentType) {
+    if ([401, 403, 429].includes(status)) return true;
+    return status >= 200 && status < 300 && !/json/i.test(contentType || "");
+  }
+
   // One product from a site's feed, reduced to what is needed here.
   // null when it has no usable price.
   function toOffer(site, item) {
@@ -34,16 +41,17 @@
     };
   }
 
-  // offers: { DE: offer | null | "error", ... } for one product.
+  // offers: { DE: offer | null | "error" | "paused", ... } for one product.
   // Gives one row for every site except the one being shopped on.
   function compare(homeCode, offers, sites) {
     const home = offers[homeCode];
-    const homeOffer = home && home !== "error" ? home : null;
+    const homeOffer = home && typeof home === "object" ? home : null;
     const rows = sites
       .filter((site) => site.code !== homeCode)
       .map((site) => {
         const offer = offers[site.code];
         if (offer === "error" || offer === undefined) return { site, state: "error" };
+        if (offer === "paused") return { site, state: "paused" };
         if (offer === null) return { site, state: "missing" };
         const row = { site, offer, state: "unknown" };
         if (homeOffer && homeOffer.currency === offer.currency) {
@@ -64,7 +72,7 @@
     return new Intl.NumberFormat("en-IE", { style: "currency", currency: currency || "EUR" }).format(amount);
   }
 
-  const api = { productId, feedUrl, chunk, toOffer, compare, money };
+  const api = { productId, feedUrl, chunk, isRefusal, toOffer, compare, money };
   root.LidlCompare = api;
   if (typeof module !== "undefined") module.exports = api;
 })(globalThis);

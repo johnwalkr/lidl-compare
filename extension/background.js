@@ -2,8 +2,11 @@
 importScripts("sites.js", "compare.js");
 
 const KEEP_MS = 30 * 60 * 1000;
+const PAUSE_MS = 60 * 60 * 1000; // how long a site that refused is left alone
 const IDS_PER_REQUEST = 40;
 const queues = {};
+
+class Refused extends Error {}
 
 async function fetchOffers(site, ids) {
   // No cookies are sent: the other sites do not need to know who is asking.
@@ -11,6 +14,8 @@ async function fetchOffers(site, ids) {
     credentials: "omit",
     signal: AbortSignal.timeout(15000),
   });
+  if (LidlCompare.isRefusal(response.status, response.headers.get("content-type")))
+    throw new Refused(`${site.host} refused (${response.status})`);
   if (!response.ok) throw new Error(`${site.host} answered ${response.status}`);
   const items = await response.json();
   if (!Array.isArray(items)) throw new Error(`${site.host} sent something unexpected`);
@@ -33,7 +38,14 @@ async function offersFrom(site, ids) {
     if (entry && Date.now() - entry.time < KEEP_MS) result[id] = entry.offer;
     else wanted.push(id);
   }
+  // Kept in local storage, so that restarting Chrome does not end the pause.
+  const pauseKey = `pausedUntil:${site.code}`;
+  let paused = wanted.length > 0 && Date.now() < ((await chrome.storage.local.get(pauseKey))[pauseKey] || 0);
   for (const part of LidlCompare.chunk(wanted, IDS_PER_REQUEST)) {
+    if (paused) {
+      for (const id of part) result[id] = "paused";
+      continue;
+    }
     try {
       const found = await fetchOffers(site, part);
       Object.assign(result, found);
@@ -42,7 +54,11 @@ async function offersFrom(site, ids) {
       await chrome.storage.session.set(entries).catch(() => chrome.storage.session.clear());
     } catch (error) {
       console.warn("lidl-compare:", site.code, error);
-      for (const id of part) if (!(id in result)) result[id] = "error";
+      if (error instanceof Refused) {
+        paused = true;
+        await chrome.storage.local.set({ [pauseKey]: Date.now() + PAUSE_MS });
+      }
+      for (const id of part) if (!(id in result)) result[id] = paused ? "paused" : "error";
     }
   }
   return result;

@@ -6,6 +6,7 @@
   const { productId, compare, money } = LidlCompare;
   const known = new Map(); // id -> offers per site
   const asked = new Set();
+  let where = null; // the setting: "all" pages or only the "cart"; null until it is read
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -61,24 +62,34 @@
     unavailable: () => "not available online now",
     missing: () => "not sold there",
     error: () => "could not be checked",
+    paused: () => "not checked: the site refused, trying again within an hour",
     unknown: () => "",
   };
 
-  function pricesPanel(id) {
-    const panel = el("div", "lidlcmp-panel");
+  // Where there is little room.
+  const SHORT_TEXT = {
+    ...STATE_TEXT,
+    unavailable: () => "not available",
+    error: () => "not checked",
+    paused: () => "site refused, paused",
+  };
+
+  function pricesPanel(id, small) {
+    const panel = el("div", small ? "lidlcmp-panel lidlcmp-small" : "lidlcmp-panel");
+    const texts = small ? SHORT_TEXT : STATE_TEXT;
     if (!known.has(id)) {
-      panel.append(el("div", "lidlcmp-title", "Checking the other Lidl sites…"));
+      panel.append(el("div", "lidlcmp-title", small ? "Checking prices…" : "Checking the other Lidl sites…"));
       return panel;
     }
     const result = compare(home.code, known.get(id), LIDL_SITES);
     const here = result.home ? ` (here: ${priceText(result.home)})` : "";
-    panel.append(el("div", "lidlcmp-title", `Price for one on the other Lidl sites${here}`));
+    panel.append(el("div", "lidlcmp-title", small ? "Price for one" : `Price for one on the other Lidl sites${here}`));
     for (const row of result.rows) {
       const line = el("div", `lidlcmp-row lidlcmp-${row.state}`);
       line.append(
         el("span", "lidlcmp-site", `lidl.${row.site.code.toLowerCase()}`),
         row.offer ? link(row, "lidlcmp-price", priceText(row.offer)) : el("span", "lidlcmp-price", "–"),
-        el("span", "lidlcmp-state", STATE_TEXT[row.state](row))
+        el("span", "lidlcmp-state", texts[row.state](row))
       );
       panel.append(line);
     }
@@ -88,7 +99,7 @@
   // The same in a narrow product tile: no title, and a single line when no other site has it.
   function tilePanel(id) {
     if (!known.has(id)) return null;
-    const panel = pricesPanel(id);
+    const panel = pricesPanel(id, true);
     panel.classList.add("lidlcmp-tile");
     panel.querySelector(".lidlcmp-title").remove();
     const lines = [...panel.children];
@@ -127,16 +138,21 @@
     for (const item of document.querySelectorAll(".cart-item")) {
       const a = item.querySelector('a[href*="/p/"]');
       const id = a && productId(a.getAttribute("href"));
-      const holder = item.parentElement;
-      if (!id || !holder) continue;
+      if (!id) continue;
       ids.push(id);
-      place(holder, id, () => pricesPanel(id), (node) => item.after(node));
+      // Inside the item: the style sheet puts it beside the item, or below it in a narrow window.
+      const build = () => {
+        const panel = pricesPanel(id, true);
+        panel.classList.add("lidlcmp-cart");
+        return panel;
+      };
+      place(item, id, build, (node) => item.append(node));
     }
     const list = document.querySelector(".cart-item-list");
     const done = [...new Set(ids)].filter((id) => known.has(id));
     const results = done.map((id) => compare(home.code, known.get(id), LIDL_SITES));
     const count = results.filter((result) => result.best).length;
-    const unsure = results.some((result) => !result.home || result.rows.some((row) => row.state === "error"));
+    const unsure = results.some((result) => !result.home || result.rows.some((row) => row.state === "error" || row.state === "paused"));
     let summary = document.querySelector(".lidlcmp-summary");
     if (!list || !done.length) {
       if (summary) summary.remove();
@@ -159,7 +175,9 @@
   // ---- Look again whenever the page changes ----
 
   function scan() {
+    if (!where) return;
     const inCart = location.pathname.startsWith("/otc/cart");
+    if (!inCart && where === "cart") return;
     ask(inCart ? scanCart() : [...scanProductPage(), ...scanTiles()]);
   }
 
@@ -173,5 +191,14 @@
   }
 
   new MutationObserver(plan).observe(document.documentElement, { childList: true, subtree: true });
-  plan();
+
+  function setWhere(value) {
+    where = value === "cart" ? "cart" : "all";
+    for (const node of document.querySelectorAll(".lidlcmp, .lidlcmp-summary")) node.remove();
+    plan();
+  }
+  chrome.storage.local.get({ where: "all" }).then((saved) => setWhere(saved.where));
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.where) setWhere(changes.where.newValue);
+  });
 })();

@@ -27,6 +27,7 @@
 .lidlcmp-row.lidlcmp-cheaper .lidlcmp-state { color: #0a7a3d; }
 .lidlcmp-row.lidlcmp-missing,
 .lidlcmp-row.lidlcmp-error,
+.lidlcmp-row.lidlcmp-paused,
 .lidlcmp-row.lidlcmp-unavailable { color: #5f6368; }
 
 .lidlcmp-summary {
@@ -38,18 +39,38 @@
 }
 .lidlcmp-summary.lidlcmp-found { background: #e6f6ec; color: #0a7a3d; }
 
-/* In a product tile on an overview page */
-.lidlcmp-tile {
-  position: relative;
-  z-index: 5; /* above the link that covers the whole tile */
+/* Where there is little room: product tiles and the cart */
+.lidlcmp-small {
   margin: 8px !important;
   padding: 6px !important;
   font-size: 12px;
 }
-.lidlcmp-tile .lidlcmp-row {
+.lidlcmp-small .lidlcmp-row {
   display: flex;
   flex-wrap: wrap;
   gap: 0 8px;
   padding: 2px 4px !important;
 }
-.lidlcmp-tile .lidlcmp-site { min-width: 42px; }
+.lidlcmp-small .lidlcmp-title { margin: 0 !important; padding: 0 4px !important; }
+.lidlcmp-small .lidlcmp-site { min-width: 42px; }
+
+.lidlcmp-tile {
+  position: relative;
+  z-index: 5; /* above the link that covers the whole tile */
+}
+
+/* In the cart. An item is a grid; in a narrow window the prices get a row of their own... */
+.lidlcmp-cart {
+  grid-column: 1 / -1;
+  margin: 8px 0 !important;
+}
+/* ...and otherwise they go beside the item, in the empty space between the quantity
+   and price above (72px) and the "remove" link below (28px). */
+@media (min-width: 1024px) {
+  .lidlcmp-cart {
+    grid-column: 3 / 5;
+    grid-row: 1;
+    align-self: start;
+    margin: 72px 0 28px 12px !important;
+  }
+}

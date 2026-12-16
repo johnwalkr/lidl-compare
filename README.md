@@ -6,7 +6,7 @@ A Chrome extension that checks whether the items you browse or put in the cart o
 
 For anyone who shops online at Lidl and lives close enough to other countries to buy there instead. In the cart of one Lidl site and while you browse it, the extension looks up the same items on the others (lidl.de, lidl.be, lidl.fr and lidl.nl) and shows each price with a link, marking the cheaper ones. Delivery costs, coupons and Lidl Plus prices are not taken into account.
 
-![A cart on lidl.de: below the item, its price on lidl.be, lidl.fr and lidl.nl, with the cheaper one on lidl.nl marked in green](docs/screenshots/cart.png)
+![A cart on lidl.de: beside each item, its price on lidl.be, lidl.fr and lidl.nl, with the cheaper one marked in green](docs/screenshots/cart.png)
 
 ![A product page on lidl.de with the prices of the item on lidl.be, lidl.fr and lidl.nl below the cart button, the cheaper one on lidl.nl in green](docs/screenshots/product-page.png)
 
@@ -26,7 +26,7 @@ How this list works:
 - The chart shows those counts over time. Its total is the requirements still wanted: a deprecated requirement leaves the total and is counted on a line of its own.
 - The first table counts the requirements in each state. It is updated whenever a requirement is added or its state changes.
 
-![A chart of the requirements over time: six requirements still wanted, none checked yet, and one deprecated](docs/requirements-chart.svg)
+![A chart of the requirements over time: nine requirements still wanted, none checked yet, and one deprecated](docs/requirements-chart.svg)
 
 The chart is drawn by a script from every committed version of this README. The script is shared by all my projects and is not kept in this repo.
 
@@ -34,9 +34,9 @@ The chart is drawn by a script from every committed version of this README. The 
 | :- | :-: | -: |
 | Checked | ✓ | 0 |
 | Partly met | Δ | 0 |
-| Not checked yet | blank | 6 |
+| Not checked yet | blank | 9 |
 | Deprecated | D | 1 |
-| **Total** | | **6** |
+| **Total** | | **9** |
 
 | Tick | Requirement | Category | Rationale | Rationale for tick or D |
 | :-: | :- | :- | :- | :- |
@@ -47,6 +47,9 @@ The chart is drawn by a script from every committed version of this README. The 
 |  | **R005** It shall show the price on every other supported Lidl site, not only the cheaper ones, each with a link to the item on that site, and shall mark the cheaper ones. #price #links | UI | So I can order it from the other site. |  |
 | D | **R006** ~~While I browse a Lidl site, it shall note when an item has a lower price on another supported Lidl site, and show that lower price; the full comparison is not needed.~~ #browsing #price | UI | It is convenient while browsing. | Deprecated on 16 December 2026: I want to see the prices of all sites while browsing, not only a lower one. Replaced by R007. |
 |  | **R007** While I browse a Lidl site, it shall show the price of an item on every other supported Lidl site, not only a lower one. #browsing #price | UI | It is convenient to compare all stores at once. |  |
+|  | **R008** It shall have a setting to check prices on any page or only in the shopping cart. #settings #browsing | UI | I may want to shop without distractions until the end. |  |
+|  | **R009** When a Lidl site refuses a request, it shall stop asking that site for an hour. #requests | Data handling | To lower the risk of being blocked by Lidl. |  |
+|  | **R010** In the shopping cart, it shall show the other prices to the right of the item instead of below it. #cart #layout | UI | So that the page is shorter. |  |
 
 ## Block diagram
 
@@ -60,12 +63,14 @@ flowchart LR
     end
     subgraph EXT[lidl-compare Chrome extension]
         B1[Read the cart]
-        B2[Look up the items, remember prices for 30 minutes]
+        B2[Look up the items, remember prices for 30 minutes, pause a site that refuses]
         B3[Compare prices]
+        B7[Setting: any page or only the cart]
         B4[Show all prices with links, mark the cheaper ones]
         B5[Read the items being browsed]
         B1 --> B2 --> B3 --> B4
         B5 --> B2
+        B7 --> B5
     end
     subgraph OTHER[All four Lidl sites]
         C1[Product feed]
@@ -84,6 +89,8 @@ There is nothing to build. In Chrome:
 2. Choose **Load unpacked** and pick the `extension` folder of this project.
 3. Open a Lidl site. Pages that were already open need a refresh.
 
+To choose where prices are checked, click the extension's logo in the toolbar (it may be behind the puzzle piece): **On any page** or **Only in the shopping cart**. Open Lidl pages follow the choice straight away.
+
 After changing the code, press the round arrow on the extension's card and refresh the Lidl page.
 
 ## How it works
@@ -91,6 +98,8 @@ After changing the code, press the round arrow on the extension's card and refre
 Lidl uses the same product number on all its sites: `p100381543` is the same item on lidl.de and lidl.nl, and three extra digits name a variant, such as a colour or size. The extension reads that number from the page's links and asks each site's own product feed for its price and whether it can be ordered online.
 
 - Many items go in one request, prices are remembered for 30 minutes, and no cookies are sent.
+- If a site refuses a request, or sends a page instead of prices, it is left alone for an hour, also after Chrome is restarted. The other sites are still checked.
+- In the cart the prices are beside the item. In a window narrower than 1024 pixels Lidl uses another layout, and they are below it.
 - An item that is sold out on another site is shown, but is not called cheaper.
 - "from" means the variants have different prices and this is the lowest. In the cart the exact variant is compared.
 - The feed is not a published service of Lidl. If Lidl changes it or the layout of its pages, the extension has to be changed too.
@@ -104,9 +113,13 @@ Run the tests from the project folder with `node --test` (needs Node.js, nothing
 | :- | :- | :- | :- |
 | Reading product numbers | Program (`tests/compare.test.js`) | The number is found in real addresses from the Lidl sites, and not in other addresses | Yes |
 | Comparing prices | Program (`tests/compare.test.js`) | With made-up prices: cheaper, same and dearer are told apart, the biggest saving comes first, and nothing is called cheaper when it is sold out, in another currency, or has no price here | Yes |
+| Refusals | Program (`tests/compare.test.js`) | A refusal is told apart from a passing fault, and a paused site is never called cheaper | Yes |
 | Site lists | Program (`tests/compare.test.js`) | `sites.js` and `manifest.json` name the same sites | Yes |
 | On the real sites | By the AI in a test browser (Chromium) on 16 December 2026 | On all four sites, a product page and a cart with one item showed the right result for that day's prices. Also on lidl.de: a cart with two items, changing a quantity, and an overview page, where every product tile got its prices as it was scrolled into view | No (one-off) |
 | A site that does not answer | By the AI in a test browser on 16 December 2026 | With lidl.nl made to fail, the cart said it could not be checked instead of claiming nothing was cheaper | No (one-off) |
+| A site that refuses | By the AI in a test browser on 16 December 2026, with a made-up refusal from lidl.nl | The cart said the site refused, the next page did not ask lidl.nl again, the pause was 60 minutes, and after it lidl.nl was asked again. Lidl itself never refused, so a real refusal has not been seen | No (one-off) |
+| The setting | By the AI in a test browser on 16 December 2026 | With "Only in the shopping cart", an open product page lost its prices straight away, an overview page showed none and sent no requests, and the cart still worked. The choice was remembered | No (one-off) |
+| Prices beside the item | By the AI in a test browser on 16 December 2026 | On lidl.de with two items, at five window widths from 420 to 1800 pixels, the prices covered none of the item's text, links or buttons | No (one-off) |
 
 The tests do not notice when Lidl changes its pages or its feed. Not checked: being signed in, Lidl Plus prices, the phone layout, and my own Chrome.
 

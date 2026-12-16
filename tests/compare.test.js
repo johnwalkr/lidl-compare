@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const sites = require("../extension/sites.js");
 const manifest = require("../extension/manifest.json");
-const { productId, feedUrl, chunk, toOffer, compare } = require("../extension/compare.js");
+const { productId, feedUrl, chunk, isRefusal, toOffer, compare } = require("../extension/compare.js");
 
 const NL = sites.find((s) => s.code === "NL");
 const offer = (price, extra) => ({ id: "1", price, currency: "EUR", from: false, available: true, url: "u", ...extra });
@@ -72,4 +72,19 @@ test("the manifest lists exactly the sites in sites.js", () => {
   const wanted = sites.map((s) => `https://${s.host}/*`);
   assert.deepEqual(manifest.host_permissions, wanted);
   assert.deepEqual(manifest.content_scripts[0].matches, wanted);
+});
+
+test("a refusal is told apart from a passing fault and from a normal answer", () => {
+  for (const status of [401, 403, 429]) assert.equal(isRefusal(status, "application/json"), true);
+  assert.equal(isRefusal(200, "text/html; charset=utf-8"), true); // a robot check instead of data
+  assert.equal(isRefusal(200, "application/json;charset=UTF-8"), false);
+  for (const status of [404, 500, 503]) assert.equal(isRefusal(status, "text/html"), false);
+});
+
+test("a site that is left alone for a while is shown as paused, never as cheaper", () => {
+  const away = compare("DE", { DE: offer(20), BE: "paused", FR: offer(10), NL: null }, sites);
+  assert.deepEqual(states(away), { BE: "paused", FR: "cheaper", NL: "missing" });
+  const here = compare("DE", { DE: "paused", BE: offer(1), FR: null, NL: null }, sites);
+  assert.equal(here.home, null);
+  assert.equal(here.best, null);
 });
