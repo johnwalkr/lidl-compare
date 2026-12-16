@@ -1,6 +1,6 @@
-# PROJECT_NAME
+# lidl-compare
 
-What this project is, in one sentence.
+Compare prices at different lidls
 
 ## Summary
 

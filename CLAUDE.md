@@ -1,6 +1,6 @@
-# PROJECT_NAME
+# lidl-compare
 
-What this project is and what it is for.
+Compare prices at different lidls
 
 ## Project notes for Claude
 
