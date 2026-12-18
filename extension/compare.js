@@ -41,9 +41,41 @@
     };
   }
 
+  // ---- Exchange rates ----
+
+  const RATES_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
+
+  // The European Central Bank's daily list: how much of each currency one euro buys.
+  // Gives { date: "2026-12-18", values: { CZK: 24.5, ... } }, or null when it is not that list.
+  function parseRates(xml) {
+    const text = String(xml || "");
+    const date = text.match(/time=['"](\d{4}-\d{2}-\d{2})['"]/);
+    const values = {};
+    for (const [, currency, rate] of text.matchAll(/currency=['"]([A-Z]{3})['"]\s+rate=['"]([0-9.]+)['"]/g)) {
+      const value = Number(rate);
+      if (value > 0) values[currency] = value;
+    }
+    return date && Object.keys(values).length ? { date: date[1], values } : null;
+  }
+
+  // The age in milliseconds of rates that were saved at saved.time, or Infinity when there are none.
+  function ratesAge(saved, now) {
+    return saved && saved.values && typeof saved.time === "number" ? now - saved.time : Infinity;
+  }
+
+  // An amount in another currency, or null when a rate is missing. values are per euro.
+  function convert(amount, from, to, values) {
+    if (from === to) return amount;
+    const perEuro = (currency) => (currency === "EUR" ? 1 : values && values[currency]);
+    const a = perEuro(from);
+    const b = perEuro(to);
+    return a > 0 && b > 0 ? (amount / a) * b : null;
+  }
+
   // offers: { DE: offer | null | "error" | "paused", ... } for one product.
   // Gives one row for every site except the one being shopped on.
-  function compare(homeCode, offers, sites) {
+  // values: the exchange rates per euro, for sites with another currency.
+  function compare(homeCode, offers, sites, values) {
     const home = offers[homeCode];
     const homeOffer = home && typeof home === "object" ? home : null;
     const rows = sites
@@ -54,10 +86,17 @@
         if (offer === "paused") return { site, state: "paused" };
         if (offer === null) return { site, state: "missing" };
         const row = { site, offer, state: "unknown" };
-        if (homeOffer && homeOffer.currency === offer.currency) {
-          // Whole cents, because 17.99 - 16.99 is not exactly 1 in a computer.
-          row.savingCents = Math.round(homeOffer.price * 100) - Math.round(offer.price * 100);
-          row.state = row.savingCents > 0 ? "cheaper" : row.savingCents < 0 ? "dearer" : "same";
+        if (homeOffer) {
+          const price = convert(offer.price, offer.currency, homeOffer.currency, values);
+          if (price === null) row.state = "norate";
+          else {
+            // In the currency of the site being shopped on; approximate when it was converted.
+            if (offer.currency !== homeOffer.currency) row.converted = { price, currency: homeOffer.currency };
+            row.currency = homeOffer.currency;
+            // Whole cents, because 17.99 - 16.99 is not exactly 1 in a computer.
+            row.savingCents = Math.round(homeOffer.price * 100) - Math.round(price * 100);
+            row.state = row.savingCents > 0 ? "cheaper" : row.savingCents < 0 ? "dearer" : "same";
+          }
         }
         if (!offer.available) row.state = "unavailable";
         return row;
@@ -69,10 +108,10 @@
   }
 
   function money(amount, currency) {
-    return new Intl.NumberFormat("en-IE", { style: "currency", currency: currency || "EUR" }).format(amount);
+    return new Intl.NumberFormat("en-IE", { style: "currency", currency: currency || "EUR", currencyDisplay: "narrowSymbol" }).format(amount);
   }
 
-  const api = { productId, feedUrl, chunk, isRefusal, toOffer, compare, money };
+  const api = { productId, feedUrl, chunk, isRefusal, toOffer, compare, money, RATES_URL, parseRates, ratesAge, convert };
   root.LidlCompare = api;
   if (typeof module !== "undefined") module.exports = api;
 })(globalThis);

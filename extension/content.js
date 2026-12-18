@@ -6,6 +6,7 @@
   const { productId, compare, money } = LidlCompare;
   const known = new Map(); // id -> offers per site
   const asked = new Set();
+  let rates = null; // the exchange rates: { date, values }
   let where = null; // the setting: "all" pages or only the "cart"; null until it is read
 
   function el(tag, className, text) {
@@ -20,10 +21,19 @@
     a.href = row.offer.url;
     a.target = "_blank";
     a.rel = "noopener";
+    if (row.converted) a.title = priceText(row.offer);
     return a;
   }
 
   const priceText = (offer) => (offer.from ? "from " : "") + money(offer.price, offer.currency);
+  // A price in another currency also gets its rough value in the currency of this site.
+  // Where there is little room, only the rough value is shown; the price itself is in the link's tooltip.
+  const rowPrice = (row, small) => {
+    if (!row.converted) return priceText(row.offer);
+    const rough = `≈ ${money(row.converted.price, row.converted.currency)}`;
+    return small ? (row.offer.from ? "from " : "") + rough : `${priceText(row.offer)} ${rough}`;
+  };
+  const check = (id) => compare(home.code, known.get(id), LIDL_SITES, rates && rates.values);
 
   async function ask(ids) {
     const fresh = [...new Set(ids)].filter((id) => !asked.has(id));
@@ -33,6 +43,7 @@
     try {
       const answer = await chrome.runtime.sendMessage({ type: "offers", ids: fresh });
       offers = (answer && answer.offers) || {};
+      if (answer && answer.rates) rates = answer.rates;
     } catch {
       // The extension was reloaded while this page was open: the page needs a refresh.
     }
@@ -43,7 +54,14 @@
   // Puts a node in place once, and replaces it only when the item or its result changes.
   function place(holder, id, build, insert) {
     const key = `${id}:${known.has(id)}`;
-    const old = holder.querySelector(":scope > .lidlcmp");
+    let old = holder.querySelector(":scope > .lidlcmp");
+    // Lidl's page sometimes takes a box over while it builds itself, and fills it with something
+    // of its own. Then the box is Lidl's: stop calling it ours, and put a new one in.
+    if (old && !old.querySelector(":scope > .lidlcmp-title, :scope > .lidlcmp-row")) {
+      old.className = "";
+      delete old.dataset.key;
+      old = null;
+    }
     if (old && old.dataset.key === key) return;
     if (old) old.remove();
     const node = build();
@@ -57,12 +75,13 @@
 
   const STATE_TEXT = {
     same: () => "same price",
-    cheaper: (row) => `${money(row.savingCents / 100, row.offer.currency)} cheaper`,
-    dearer: (row) => `${money(-row.savingCents / 100, row.offer.currency)} more`,
+    cheaper: (row) => `${money(row.savingCents / 100, row.currency)} cheaper`,
+    dearer: (row) => `${money(-row.savingCents / 100, row.currency)} more`,
     unavailable: () => "not available online now",
     missing: () => "not sold there",
     error: () => "could not be checked",
     paused: () => "not checked: the site refused, trying again within an hour",
+    norate: () => "not compared: no exchange rate now",
     unknown: () => "",
   };
 
@@ -72,6 +91,7 @@
     unavailable: () => "not available",
     error: () => "not checked",
     paused: () => "site refused, paused",
+    norate: () => "no exchange rate",
   };
 
   function pricesPanel(id, small) {
@@ -81,18 +101,20 @@
       panel.append(el("div", "lidlcmp-title", small ? "Checking prices…" : "Checking the other Lidl sites…"));
       return panel;
     }
-    const result = compare(home.code, known.get(id), LIDL_SITES);
+    const result = check(id);
     const here = result.home ? ` (here: ${priceText(result.home)})` : "";
     panel.append(el("div", "lidlcmp-title", small ? "Price for one" : `Price for one on the other Lidl sites${here}`));
     for (const row of result.rows) {
       const line = el("div", `lidlcmp-row lidlcmp-${row.state}`);
       line.append(
         el("span", "lidlcmp-site", `lidl.${row.site.code.toLowerCase()}`),
-        row.offer ? link(row, "lidlcmp-price", priceText(row.offer)) : el("span", "lidlcmp-price", "–"),
+        row.offer ? link(row, "lidlcmp-price", rowPrice(row, small)) : el("span", "lidlcmp-price", "–"),
         el("span", "lidlcmp-state", texts[row.state](row))
       );
       panel.append(line);
     }
+    if (!small && rates && result.rows.some((row) => row.converted))
+      panel.append(el("div", "lidlcmp-note", `≈ European Central Bank rate of ${rates.date}. Your bank's rate and fees will differ.`));
     return panel;
   }
 
@@ -150,9 +172,9 @@
     }
     const list = document.querySelector(".cart-item-list");
     const done = [...new Set(ids)].filter((id) => known.has(id));
-    const results = done.map((id) => compare(home.code, known.get(id), LIDL_SITES));
+    const results = done.map(check);
     const count = results.filter((result) => result.best).length;
-    const unsure = results.some((result) => !result.home || result.rows.some((row) => row.state === "error" || row.state === "paused"));
+    const unsure = results.some((result) => !result.home || result.rows.some((row) => ["error", "paused", "norate"].includes(row.state)));
     let summary = document.querySelector(".lidlcmp-summary");
     if (!list || !done.length) {
       if (summary) summary.remove();

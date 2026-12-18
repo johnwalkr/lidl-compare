@@ -1,18 +1,18 @@
 # lidl-compare
 
-A Chrome extension that checks whether the items you browse or put in the cart on a Lidl site are cheaper on the Lidl sites of nearby countries.
+A Chrome extension that checks whether the items you browse or put in the cart on a Lidl site are cheaper on the Lidl sites of other countries.
 
 ## Summary
 
-For anyone who shops online at Lidl and lives close enough to other countries to buy there instead. In the cart of one Lidl site and while you browse it, the extension looks up the same items on the others (lidl.de, lidl.be, lidl.fr and lidl.nl) and shows each price with a link, marking the cheaper ones. Delivery costs, coupons and Lidl Plus prices are not taken into account.
+For anyone who shops online at Lidl and could buy from its shop in another country instead. In the cart of one Lidl site and while you browse it, the extension looks up the same items on the others (lidl.de, lidl.be, lidl.fr, lidl.nl, lidl.es, lidl.sk, lidl.cz and lidl.pl) and shows each price with a link, marking the cheaper ones. Czech and Polish prices are converted at the European Central Bank's daily rate, so they are approximate. Delivery costs, coupons and Lidl Plus prices are not taken into account.
 
-![A cart on lidl.de: beside each item, its price on lidl.be, lidl.fr and lidl.nl, with the cheaper one marked in green](docs/screenshots/cart.png)
+![A cart on lidl.de: beside each item, its price on the seven other Lidl sites, with the cheaper ones marked in green and the Czech and Polish prices converted to euros](docs/screenshots/cart.png)
 
-![A product page on lidl.de with the prices of the item on lidl.be, lidl.fr and lidl.nl below the cart button, the cheaper one on lidl.nl in green](docs/screenshots/product-page.png)
+![A product page on lidl.de with the prices of the item on the seven other Lidl sites below the cart button, the Czech and Polish prices also shown in euros](docs/screenshots/product-page.png)
 
 ## Status
 
-First version, ready to try: it works in the cart and while browsing on all four sites in the AI's test browser; I have not checked it yet.
+First version, ready to try: it works in the cart and while browsing on all eight sites in the AI's test browser; I have not checked it yet.
 
 ## Requirements
 
@@ -26,17 +26,17 @@ How this list works:
 - The chart shows those counts over time. Its total is the requirements still wanted: a deprecated requirement leaves the total and is counted on a line of its own.
 - The first table counts the requirements in each state. It is updated whenever a requirement is added or its state changes.
 
-![A chart of the requirements over time: nine requirements still wanted, none checked yet, and one deprecated](docs/requirements-chart.svg)
+![A chart of the requirements over time: eleven requirements still wanted, one checked and ten not checked yet, and one deprecated](docs/requirements-chart.svg)
 
 The chart is drawn by a script from every committed version of this README. The script is shared by all my projects and is not kept in this repo.
 
 | State | Mark | Requirements |
 | :- | :-: | -: |
-| Checked | ✓ | 0 |
+| Checked | ✓ | 1 |
 | Partly met | Δ | 0 |
-| Not checked yet | blank | 9 |
+| Not checked yet | blank | 10 |
 | Deprecated | D | 1 |
-| **Total** | | **9** |
+| **Total** | | **11** |
 
 | Tick | Requirement | Category | Rationale | Rationale for tick or D |
 | :-: | :- | :- | :- | :- |
@@ -48,8 +48,10 @@ The chart is drawn by a script from every committed version of this README. The 
 | D | **R006** ~~While I browse a Lidl site, it shall note when an item has a lower price on another supported Lidl site, and show that lower price; the full comparison is not needed.~~ #browsing #price | UI | It is convenient while browsing. | Deprecated on 16 December 2026: I want to see the prices of all sites while browsing, not only a lower one. Replaced by R007. |
 |  | **R007** While I browse a Lidl site, it shall show the price of an item on every other supported Lidl site, not only a lower one. #browsing #price | UI | It is convenient to compare all stores at once. |  |
 |  | **R008** It shall have a setting to check prices on any page or only in the shopping cart. #settings #browsing | UI | I may want to shop without distractions until the end. |  |
-|  | **R009** When a Lidl site refuses a request, it shall stop asking that site for an hour. #requests | Data handling | To lower the risk of being blocked by Lidl. |  |
+| ✓ | **R009** When a Lidl site refuses a request, it shall stop asking that site for an hour. #requests | Data handling | To lower the risk of being blocked by Lidl. | Checked on 16 December 2026 by the AI in a test browser, with a made-up refusal from lidl.nl: it was not asked again for an hour, and the other sites still were. I agreed that this is enough; a real refusal has not been seen. |
 |  | **R010** In the shopping cart, it shall show the other prices to the right of the item instead of below it. #cart #layout | UI | So that the page is shorter. |  |
+|  | **R011** It shall also work on lidl.es and lidl.sk, the other Lidl webshops that use the euro. #sites | Functions | To cover all of Europe for any user, not only me. |  |
+|  | **R012** It shall also work on lidl.cz and lidl.pl, and shall compare prices in another currency at the day's exchange rate, showing that they are approximate. #sites #currency | Functions | To cover all of Europe for any user, not only me. |  |
 
 ## Block diagram
 
@@ -64,7 +66,7 @@ flowchart LR
     subgraph EXT[lidl-compare Chrome extension]
         B1[Read the cart]
         B2[Look up the items, remember prices for 30 minutes, pause a site that refuses]
-        B3[Compare prices]
+        B3[Compare prices, converting other currencies]
         B7[Setting: any page or only the cart]
         B4[Show all prices with links, mark the cheaper ones]
         B5[Read the items being browsed]
@@ -72,9 +74,13 @@ flowchart LR
         B5 --> B2
         B7 --> B5
     end
-    subgraph OTHER[All four Lidl sites]
+    subgraph OTHER[All eight Lidl sites]
         C1[Product feed]
     end
+    subgraph BANK[European Central Bank]
+        D1[Daily exchange rates]
+    end
+    D1 -- rates for koruna and zloty, twice a day at most --> B2
     A1 -- product numbers --> B1
     A2 -- product numbers --> B5
     B2 -- product numbers --> C1
@@ -103,6 +109,10 @@ Lidl uses the same product number on all its sites: `p100381543` is the same ite
 - An item that is sold out on another site is shown, but is not called cheaper.
 - "from" means the variants have different prices and this is the lowest. In the cart the exact variant is compared.
 - The feed is not a published service of Lidl. If Lidl changes it or the layout of its pages, the extension has to be changed too.
+- These eight are all the Lidl webshops found in Europe on 18 December 2026. The Lidl sites of the other countries show what is in the stores, but sell nothing online.
+- lidl.cz and lidl.pl have prices in koruna and złoty. They are converted with the European Central Bank's public daily rates, which the extension fetches at most twice a day; nothing about you or your shopping is sent to the bank. A converted price has ≈ before it. Your bank or card will use another rate and may add a fee, so a small saving there may not be one.
+- When the bank cannot be reached, the last rates are used for up to a week. After that, prices in another currency are shown but not compared.
+- Lidl's own page sometimes takes over the box with the prices while it builds itself. The extension notices and puts a new one in.
 - To add a Lidl site, add it to `extension/sites.js` and to both lists in `extension/manifest.json`.
 
 ## How this is tested
@@ -115,13 +125,17 @@ Run the tests from the project folder with `node --test` (needs Node.js, nothing
 | Comparing prices | Program (`tests/compare.test.js`) | With made-up prices: cheaper, same and dearer are told apart, the biggest saving comes first, and nothing is called cheaper when it is sold out, in another currency, or has no price here | Yes |
 | Refusals | Program (`tests/compare.test.js`) | A refusal is told apart from a passing fault, and a paused site is never called cheaper | Yes |
 | Site lists | Program (`tests/compare.test.js`) | `sites.js` and `manifest.json` name the same sites | Yes |
-| On the real sites | By the AI in a test browser (Chromium) on 16 December 2026 | On all four sites, a product page and a cart with one item showed the right result for that day's prices. Also on lidl.de: a cart with two items, changing a quantity, and an overview page, where every product tile got its prices as it was scrolled into view | No (one-off) |
+| Other currencies | Program (`tests/compare.test.js`) | With made-up rates: the bank's list is read and anything else is not, amounts are converted, a converted price is compared in the currency of the site being shopped on, and nothing is called cheaper without a rate | Yes |
+| On the real sites | By the AI in a test browser (Chromium) on 16 December 2026, before lidl.es and lidl.sk were added | On the other four sites, a product page and a cart with one item showed the right result for that day's prices. Also on lidl.de: a cart with two items, changing a quantity, and an overview page, where every product tile got its prices as it was scrolled into view | No (one-off) |
+| lidl.es and lidl.sk | By the AI in a test browser on 17 December 2026 | On both, a product page, a cart with one item and the tiles on the home page showed the prices of the other five sites. With five prices, the lists in the carts on lidl.es, lidl.sk and lidl.de covered none of the item's text, links or buttons at five window widths from 420 to 1800 pixels. lidl.be, lidl.fr and lidl.nl were not opened again | No (one-off) |
+| lidl.cz, lidl.pl and exchange rates | By the AI in a test browser on 18 December 2026 | On both, a product page, a cart with one item and the tiles on the home page showed the other seven sites' prices converted to koruna or złoty. On lidl.de they were shown in euros at that day's rate (24.500 koruna and 4.4383 złoty to the euro), and the bank was asked once. With seven prices, the lists in the carts on lidl.de and lidl.cz covered none of the item's text, links or buttons at five window widths. With the bank made unreachable: rates saved three days before were used, and with none, or with rates eight days old, the prices were shown as not compared | No (one-off) |
+| The price box being taken over | By the AI in a test browser on 18 December 2026 | Seen once for real on a lidl.de product page. With the takeover made up, the old code showed no prices and the new code put them back and left Lidl's text on the page; after the fix the real page showed its prices five times out of five. It depends on timing, so it may not be fully gone | No (one-off) |
 | A site that does not answer | By the AI in a test browser on 16 December 2026 | With lidl.nl made to fail, the cart said it could not be checked instead of claiming nothing was cheaper | No (one-off) |
 | A site that refuses | By the AI in a test browser on 16 December 2026, with a made-up refusal from lidl.nl | The cart said the site refused, the next page did not ask lidl.nl again, the pause was 60 minutes, and after it lidl.nl was asked again. Lidl itself never refused, so a real refusal has not been seen | No (one-off) |
 | The setting | By the AI in a test browser on 16 December 2026 | With "Only in the shopping cart", an open product page lost its prices straight away, an overview page showed none and sent no requests, and the cart still worked. The choice was remembered | No (one-off) |
 | Prices beside the item | By the AI in a test browser on 16 December 2026 | On lidl.de with two items, at five window widths from 420 to 1800 pixels, the prices covered none of the item's text, links or buttons | No (one-off) |
 
-The tests do not notice when Lidl changes its pages or its feed. Not checked: being signed in, Lidl Plus prices, the phone layout, and my own Chrome.
+The tests do not notice when Lidl changes its pages or its feed. Not checked: whether the converted prices match what a bank really charges, being signed in, Lidl Plus prices, the phone layout, and my own Chrome.
 
 ## How this was made
 

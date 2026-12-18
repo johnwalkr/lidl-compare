@@ -5,6 +5,9 @@ const KEEP_MS = 30 * 60 * 1000;
 const PAUSE_MS = 60 * 60 * 1000; // how long a site that refused is left alone
 const IDS_PER_REQUEST = 40;
 const queues = {};
+const RATES_FRESH_MS = 12 * 60 * 60 * 1000; // ask the bank again after this
+const RATES_MAX_MS = 7 * 24 * 60 * 60 * 1000; // older rates are not used at all
+let ratesRun = null;
 
 class Refused extends Error {}
 
@@ -64,6 +67,32 @@ async function offersFrom(site, ids) {
   return result;
 }
 
+// The exchange rates, from the European Central Bank's public daily list.
+// Kept in local storage; the last ones are used for up to a week when the bank cannot be reached.
+async function loadRates() {
+  const { rates: saved } = await chrome.storage.local.get("rates");
+  const age = LidlCompare.ratesAge(saved, Date.now());
+  if (age < RATES_FRESH_MS) return saved;
+  try {
+    const response = await fetch(LidlCompare.RATES_URL, { credentials: "omit", signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw new Error(`the bank answered ${response.status}`);
+    const fresh = LidlCompare.parseRates(await response.text());
+    if (!fresh) throw new Error("the bank sent something unexpected");
+    fresh.time = Date.now();
+    await chrome.storage.local.set({ rates: fresh });
+    return fresh;
+  } catch (error) {
+    console.warn("lidl-compare: exchange rates", error);
+    return age < RATES_MAX_MS ? saved : null;
+  }
+}
+
+// One request at a time, also when several pages ask at once.
+function getRates() {
+  if (!ratesRun) ratesRun = loadRates().finally(() => (ratesRun = null));
+  return ratesRun;
+}
+
 // One request at a time to each site.
 function queued(site, ids) {
   const run = (queues[site.code] || Promise.resolve()).then(() => offersFrom(site, ids));
@@ -84,8 +113,8 @@ async function offersFor(ids) {
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (!message || message.type !== "offers" || !Array.isArray(message.ids)) return;
   const ids = message.ids.filter((id) => /^\d{6,}$/.test(id));
-  offersFor(ids).then(
-    (offers) => reply({ offers }),
+  Promise.all([offersFor(ids), getRates().catch(() => null)]).then(
+    ([offers, rates]) => reply({ offers, rates }),
     (error) => reply({ error: String(error) })
   );
   return true; // the reply comes later
