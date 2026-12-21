@@ -27,7 +27,7 @@ These eight are all the Lidl webshops found in Europe on 18 December 2026. Lidl'
 
 ## Status
 
-It works in my own Chrome and in Safari on my MacBook; still to check is Safari on the iPhone (R014).
+It works in my own Chrome and in Safari on my MacBook and my iPhone; a signed build for the App Store is next.
 
 ## Requirements
 
@@ -41,14 +41,14 @@ How this list works:
 - The chart shows those counts over time. Its total is the requirements still wanted: a deprecated requirement leaves the total and is counted on a line of its own.
 - The first table counts the requirements in each state. It is updated whenever a requirement is added or its state changes.
 
-![A chart of the requirements over time: thirteen requirements still wanted, twelve checked and one partly met, and one deprecated](docs/requirements-chart.svg)
+![A chart of the requirements over time: thirteen requirements still wanted, all thirteen checked, and one deprecated](docs/requirements-chart.svg)
 
 The chart is drawn by a script from every committed version of this README. The script is shared by all my projects and is not kept in this repo.
 
 | State | Mark | Requirements |
 | :- | :-: | -: |
-| Checked | ✓ | 12 |
-| Partly met | Δ | 1 |
+| Checked | ✓ | 13 |
+| Partly met | Δ | 0 |
 | Not checked yet | blank | 0 |
 | Deprecated | D | 1 |
 | **Total** | | **13** |
@@ -68,7 +68,7 @@ The chart is drawn by a script from every committed version of this README. The 
 | ✓ | **R011** It shall also work on lidl.es and lidl.sk, the other Lidl webshops that use the euro. #sites | Functions | To cover all of Europe for any user, not only me. | Checked by me on 21 December 2026 in my own Chrome: it works on lidl.es and lidl.sk. |
 | ✓ | **R012** It shall also work on lidl.cz and lidl.pl, and shall compare prices in another currency at the day's exchange rate, showing that they are approximate. #sites #currency | Functions | To cover all of Europe for any user, not only me. | Checked on 21 December 2026: I saw lidl.cz and lidl.pl work in my own Chrome. Showing each price in its own currency, which was changed after that, was checked by the AI in a test browser on lidl.cz and lidl.de; I agreed that this is enough. |
 | ✓ | **R013** It shall have a setting to switch each Lidl site on or off, and a site that is off shall not be shown on the page. #settings #sites | UI | To hide countries I don't shop in. | Checked by me on 21 December 2026 in my own Chrome: it works. |
-| Δ | **R014** It shall also work as a Safari extension on macOS and on iOS. #safari #platform | Coding | To use it on my MacBook. | Partly met on 22 December 2026: it works in Safari on my MacBook, checked by me, built unsigned, with the Lidl sites allowed through the button in the popup. Still missing: iOS, which has not been tried. |
+| ✓ | **R014** It shall also work as a Safari extension on macOS and on iOS. #safari #platform | Coding | To use it on my MacBook. | Checked by me on 22 December 2026: it works in Safari on my MacBook, built unsigned, with the Lidl sites allowed through the button in the popup, and in Safari on my iPhone. |
 
 ## Block diagram
 
@@ -120,7 +120,7 @@ After changing the code, press the round arrow on the extension's card and refre
 
 ## Safari on macOS and iOS
 
-**Partly tested.** The script and these steps were written by the AI on Windows, where a Safari extension cannot be built. On my MacBook (macOS 27, Xcode 27) the script ran and the macOS app compiled on 21 December 2026, and the extension worked in Safari on 22 December 2026, unsigned. The **Allow all Lidl sites** button showed and worked there on the same day. The iPhone has not been tried, so the iOS steps are still a best guess.
+**Tested by me on my own MacBook and iPhone only.** The script and these steps were written by the AI on Windows, where a Safari extension cannot be built. On my MacBook (macOS 27, Xcode 27) the script ran and the macOS app compiled on 21 December 2026, and the extension worked in Safari on 22 December 2026, unsigned. The **Allow all Lidl sites** button showed and worked there on the same day. The extension also worked in Safari on my iPhone on 22 December 2026. A signed build with the paid Apple Developer Program has not been made.
 
 In Safari an extension is part of an app, and that app is built on a Mac with Xcode.
 
@@ -176,10 +176,11 @@ Run the tests from the project folder with `node --test` (needs Node.js, nothing
 | Prices beside the item | By the AI in a test browser on 16 December 2026 | On lidl.de with two items, at five window widths from 420 to 1800 pixels, the prices covered none of the item's text, links or buttons | No (one-off) |
 
 | The button to allow the sites | By the AI in a test browser (Chromium, not Safari) on 22 December 2026 | In Chrome, where the sites are allowed from the start, the button is hidden. With a made-up "not allowed" answer the button showed, a click asked for the nine addresses, and it hid again. | No (one-off) |
+| Safari on iOS | By me by hand on my iPhone on 22 December 2026 | Built with Xcode and run on the phone, the extension showed the other sites' prices in Safari, and "not sold there" for an item that only lidl.be sells | No (one-off) |
 | The button to allow the sites, in Safari | By me by hand on my MacBook on 22 December 2026 | In Safari on macOS the button showed and worked | No (one-off) |
 | Safari on macOS | By me by hand on my MacBook on 22 December 2026 | Built unsigned with the script and Xcode, the extension showed prices in Safari after I allowed each Lidl site by hand in Safari's settings; Safari did not ask for them | No (one-off) |
 
-The tests do not notice when Lidl changes its pages or its feed. Not checked: Safari on iOS, a signed build, whether the converted prices match what a bank really charges, being signed in, Lidl Plus prices, the phone layout, and, in my own Chrome, prices shown each in their own currency.
+The tests do not notice when Lidl changes its pages or its feed. Not checked: a build signed with the paid Apple Developer Program, whether the converted prices match what a bank really charges, being signed in, Lidl Plus prices, the phone layout, and, in my own Chrome, prices shown each in their own currency.
 
 ## Licence
 
