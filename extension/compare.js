@@ -107,11 +107,18 @@
     return { home: homeOffer, rows, best: cheaper[0] || null };
   }
 
+  // The sites to ask and show: all that are not switched off in the settings,
+  // and always the one being shopped on, because its own price is needed.
+  function activeSites(sites, off, homeCode) {
+    const hidden = new Set(Array.isArray(off) ? off : []);
+    return sites.filter((site) => site.code === homeCode || !hidden.has(site.code));
+  }
+
   function money(amount, currency) {
     return new Intl.NumberFormat("en-IE", { style: "currency", currency: currency || "EUR", currencyDisplay: "narrowSymbol" }).format(amount);
   }
 
-  const api = { productId, feedUrl, chunk, isRefusal, toOffer, compare, money, RATES_URL, parseRates, ratesAge, convert };
+  const api = { productId, feedUrl, chunk, isRefusal, toOffer, compare, money, RATES_URL, parseRates, ratesAge, convert, activeSites };
   root.LidlCompare = api;
   if (typeof module !== "undefined") module.exports = api;
 })(globalThis);

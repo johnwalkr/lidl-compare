@@ -3,10 +3,11 @@
   const home = LIDL_SITES.find((site) => site.host === location.hostname);
   if (!home) return;
 
-  const { productId, compare, money } = LidlCompare;
+  const { productId, compare, money, activeSites } = LidlCompare;
   const known = new Map(); // id -> offers per site
   const asked = new Set();
   let rates = null; // the exchange rates: { date, values }
+  let sites = [home]; // the sites that are switched on in the settings, and this one
   let where = null; // the setting: "all" pages or only the "cart"; null until it is read
 
   function el(tag, className, text) {
@@ -33,7 +34,7 @@
     const rough = `≈ ${money(row.converted.price, row.converted.currency)}`;
     return small ? (row.offer.from ? "from " : "") + rough : `${priceText(row.offer)} ${rough}`;
   };
-  const check = (id) => compare(home.code, known.get(id), LIDL_SITES, rates && rates.values);
+  const check = (id) => compare(home.code, known.get(id), sites, rates && rates.values);
 
   async function ask(ids) {
     const fresh = [...new Set(ids)].filter((id) => !asked.has(id));
@@ -197,7 +198,7 @@
   // ---- Look again whenever the page changes ----
 
   function scan() {
-    if (!where) return;
+    if (!where || sites.length < 2) return; // nothing to compare with
     const inCart = location.pathname.startsWith("/otc/cart");
     if (!inCart && where === "cart") return;
     ask(inCart ? scanCart() : [...scanProductPage(), ...scanTiles()]);
@@ -219,8 +220,21 @@
     for (const node of document.querySelectorAll(".lidlcmp, .lidlcmp-summary")) node.remove();
     plan();
   }
-  chrome.storage.local.get({ where: "all" }).then((saved) => setWhere(saved.where));
+  // A site that is switched off is not shown and not asked. After a change everything is asked
+  // again, so that a site that was switched on gets its prices.
+  function setOff(off) {
+    sites = activeSites(LIDL_SITES, off, home.code);
+    known.clear();
+    asked.clear();
+  }
+  chrome.storage.local.get({ where: "all", off: [] }).then((saved) => {
+    setOff(saved.off);
+    setWhere(saved.where);
+  });
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.where) setWhere(changes.where.newValue);
+    if (area !== "local") return;
+    if (changes.off) setOff(changes.off.newValue);
+    if (changes.where) setWhere(changes.where.newValue);
+    else if (changes.off && where) setWhere(where);
   });
 })();

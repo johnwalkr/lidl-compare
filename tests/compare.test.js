@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const sites = require("../extension/sites.js");
 const manifest = require("../extension/manifest.json");
-const { productId, feedUrl, chunk, isRefusal, toOffer, compare, RATES_URL, parseRates, ratesAge, convert } = require("../extension/compare.js");
+const { productId, feedUrl, chunk, isRefusal, toOffer, compare, RATES_URL, parseRates, ratesAge, convert, activeSites } = require("../extension/compare.js");
 
 const NL = sites.find((s) => s.code === "NL");
 // The made-up comparisons use these four, so that adding a site does not change them.
@@ -152,4 +152,20 @@ test("the age of saved rates is counted from when they were saved", () => {
   assert.equal(ratesAge({ time: 1000, values }, 5000), 4000);
   assert.equal(ratesAge(undefined, 5000), Infinity);
   assert.equal(ratesAge({ time: 1000 }, 5000), Infinity);
+});
+
+// ---- Sites switched off in the settings ----
+
+test("a site that is switched off is left out, but never the one being shopped on", () => {
+  const codes = (list) => list.map((site) => site.code);
+  assert.deepEqual(codes(activeSites(four, ["BE", "NL"], "DE")), ["DE", "FR"]);
+  assert.deepEqual(codes(activeSites(four, ["DE", "BE"], "DE")), ["DE", "FR", "NL"]);
+  assert.deepEqual(codes(activeSites(four, ["BE", "FR", "NL"], "DE")), ["DE"]);
+  for (const nothing of [[], undefined, null, "BE"]) assert.equal(activeSites(four, nothing, "DE").length, 4);
+});
+
+test("a site that is switched off gets no row in the comparison", () => {
+  const on = activeSites(four, ["NL"], "DE");
+  const result = compare("DE", { DE: offer(20), BE: offer(18), FR: offer(25) }, on);
+  assert.deepEqual(states(result), { BE: "cheaper", FR: "dearer" });
 });

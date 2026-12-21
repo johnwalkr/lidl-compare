@@ -100,12 +100,15 @@ function queued(site, ids) {
   return run;
 }
 
-async function offersFor(ids) {
-  const perSite = await Promise.all(LIDL_SITES.map((site) => queued(site, ids)));
+// Only the sites that are switched on in the settings are asked, and the one being shopped on.
+async function offersFor(ids, homeCode) {
+  const { off } = await chrome.storage.local.get({ off: [] });
+  const sites = LidlCompare.activeSites(LIDL_SITES, off, homeCode);
+  const perSite = await Promise.all(sites.map((site) => queued(site, ids)));
   const result = {};
   for (const id of ids) {
     result[id] = {};
-    LIDL_SITES.forEach((site, i) => (result[id][site.code] = perSite[i][id]));
+    sites.forEach((site, i) => (result[id][site.code] = perSite[i][id]));
   }
   return result;
 }
@@ -113,7 +116,12 @@ async function offersFor(ids) {
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (!message || message.type !== "offers" || !Array.isArray(message.ids)) return;
   const ids = message.ids.filter((id) => /^\d{6,}$/.test(id));
-  Promise.all([offersFor(ids), getRates().catch(() => null)]).then(
+  let host = "";
+  try {
+    host = new URL(sender.url).hostname;
+  } catch {}
+  const home = LIDL_SITES.find((site) => site.host === host);
+  Promise.all([offersFor(ids, home && home.code), getRates().catch(() => null)]).then(
     ([offers, rates]) => reply({ offers, rates }),
     (error) => reply({ error: String(error) })
   );

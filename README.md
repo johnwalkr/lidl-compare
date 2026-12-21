@@ -26,7 +26,7 @@ How this list works:
 - The chart shows those counts over time. Its total is the requirements still wanted: a deprecated requirement leaves the total and is counted on a line of its own.
 - The first table counts the requirements in each state. It is updated whenever a requirement is added or its state changes.
 
-![A chart of the requirements over time: eleven requirements still wanted, one checked and ten not checked yet, and one deprecated](docs/requirements-chart.svg)
+![A chart of the requirements over time: twelve requirements still wanted, one checked and eleven not checked yet, and one deprecated](docs/requirements-chart.svg)
 
 The chart is drawn by a script from every committed version of this README. The script is shared by all my projects and is not kept in this repo.
 
@@ -34,9 +34,9 @@ The chart is drawn by a script from every committed version of this README. The 
 | :- | :-: | -: |
 | Checked | ✓ | 1 |
 | Partly met | Δ | 0 |
-| Not checked yet | blank | 10 |
+| Not checked yet | blank | 11 |
 | Deprecated | D | 1 |
-| **Total** | | **11** |
+| **Total** | | **12** |
 
 | Tick | Requirement | Category | Rationale | Rationale for tick or D |
 | :-: | :- | :- | :- | :- |
@@ -52,6 +52,7 @@ The chart is drawn by a script from every committed version of this README. The 
 |  | **R010** In the shopping cart, it shall show the other prices to the right of the item instead of below it. #cart #layout | UI | So that the page is shorter. |  |
 |  | **R011** It shall also work on lidl.es and lidl.sk, the other Lidl webshops that use the euro. #sites | Functions | To cover all of Europe for any user, not only me. |  |
 |  | **R012** It shall also work on lidl.cz and lidl.pl, and shall compare prices in another currency at the day's exchange rate, showing that they are approximate. #sites #currency | Functions | To cover all of Europe for any user, not only me. |  |
+|  | **R013** It shall have a setting to switch each Lidl site on or off, and a site that is off shall not be shown on the page. #settings #sites | UI | To hide countries I don't shop in. |  |
 
 ## Block diagram
 
@@ -67,12 +68,13 @@ flowchart LR
         B1[Read the cart]
         B2[Look up the items, remember prices for 30 minutes, pause a site that refuses]
         B3[Compare prices, converting other currencies]
-        B7[Setting: any page or only the cart]
+        B7[Settings: any page or only the cart, and which sites to compare with]
         B4[Show all prices with links, mark the cheaper ones]
         B5[Read the items being browsed]
         B1 --> B2 --> B3 --> B4
         B5 --> B2
         B7 --> B5
+        B7 --> B2
     end
     subgraph OTHER[All eight Lidl sites]
         C1[Product feed]
@@ -95,7 +97,7 @@ There is nothing to build. In Chrome:
 2. Choose **Load unpacked** and pick the `extension` folder of this project.
 3. Open a Lidl site. Pages that were already open need a refresh.
 
-To choose where prices are checked, click the extension's logo in the toolbar (it may be behind the puzzle piece): **On any page** or **Only in the shopping cart**. Open Lidl pages follow the choice straight away.
+To choose where prices are checked, click the extension's logo in the toolbar (it may be behind the puzzle piece): **On any page** or **Only in the shopping cart**. In the same place, each Lidl site can be switched off: it is then left out of the price lists and is not asked for prices. The site you are shopping on is always used for its own price. Open Lidl pages follow a change straight away.
 
 After changing the code, press the round arrow on the extension's card and refresh the Lidl page.
 
@@ -130,6 +132,8 @@ Run the tests from the project folder with `node --test` (needs Node.js, nothing
 | lidl.es and lidl.sk | By the AI in a test browser on 17 December 2026 | On both, a product page, a cart with one item and the tiles on the home page showed the prices of the other five sites. With five prices, the lists in the carts on lidl.es, lidl.sk and lidl.de covered none of the item's text, links or buttons at five window widths from 420 to 1800 pixels. lidl.be, lidl.fr and lidl.nl were not opened again | No (one-off) |
 | lidl.cz, lidl.pl and exchange rates | By the AI in a test browser on 18 December 2026 | On both, a product page, a cart with one item and the tiles on the home page showed the other seven sites' prices converted to koruna or złoty. On lidl.de they were shown in euros at that day's rate (24.500 koruna and 4.4383 złoty to the euro), and the bank was asked once. With seven prices, the lists in the carts on lidl.de and lidl.cz covered none of the item's text, links or buttons at five window widths. With the bank made unreachable: rates saved three days before were used, and with none, or with rates eight days old, the prices were shown as not compared | No (one-off) |
 | The price box being taken over | By the AI in a test browser on 18 December 2026 | Seen once for real on a lidl.de product page. With the takeover made up, the old code showed no prices and the new code put them back and left Lidl's text on the page; after the fix the real page showed its prices five times out of five. It depends on timing, so it may not be fully gone | No (one-off) |
+| Sites switched off | Program (`tests/compare.test.js`) | A site that is off is left out and gets no row, except the one being shopped on | Yes |
+| Sites switched off, on the real sites | By the AI in a test browser on 21 December 2026 | With Spain, Czechia and Poland off, an open lidl.de product page lost those three lines straight away, and a new page did not ask those sites. On lidl.es, which was off, its own price was still used. Poland switched on again came back without a reload, and only lidl.pl was asked. The choice was remembered. With every site off, nothing was shown and nothing was asked | No (one-off) |
 | A site that does not answer | By the AI in a test browser on 16 December 2026 | With lidl.nl made to fail, the cart said it could not be checked instead of claiming nothing was cheaper | No (one-off) |
 | A site that refuses | By the AI in a test browser on 16 December 2026, with a made-up refusal from lidl.nl | The cart said the site refused, the next page did not ask lidl.nl again, the pause was 60 minutes, and after it lidl.nl was asked again. Lidl itself never refused, so a real refusal has not been seen | No (one-off) |
 | The setting | By the AI in a test browser on 16 December 2026 | With "Only in the shopping cart", an open product page lost its prices straight away, an overview page showed none and sent no requests, and the cart still worked. The choice was remembered | No (one-off) |
