@@ -12,7 +12,7 @@ For anyone who shops online at Lidl and could buy from its shop in another count
 
 ## Status
 
-First version, ready to try: it works in the cart and while browsing on all eight sites in the AI's test browser; I have not checked it yet.
+First version, ready to try: it works in the cart and while browsing on all eight sites in the AI's test browser; in my own Chrome I have checked the setting for sites, and the rest not yet.
 
 ## Requirements
 
@@ -26,15 +26,15 @@ How this list works:
 - The chart shows those counts over time. Its total is the requirements still wanted: a deprecated requirement leaves the total and is counted on a line of its own.
 - The first table counts the requirements in each state. It is updated whenever a requirement is added or its state changes.
 
-![A chart of the requirements over time: twelve requirements still wanted, one checked and eleven not checked yet, and one deprecated](docs/requirements-chart.svg)
+![A chart of the requirements over time: twelve requirements still wanted, two checked and ten not checked yet, and one deprecated](docs/requirements-chart.svg)
 
 The chart is drawn by a script from every committed version of this README. The script is shared by all my projects and is not kept in this repo.
 
 | State | Mark | Requirements |
 | :- | :-: | -: |
-| Checked | ✓ | 1 |
+| Checked | ✓ | 2 |
 | Partly met | Δ | 0 |
-| Not checked yet | blank | 11 |
+| Not checked yet | blank | 10 |
 | Deprecated | D | 1 |
 | **Total** | | **12** |
 
@@ -52,7 +52,7 @@ The chart is drawn by a script from every committed version of this README. The 
 |  | **R010** In the shopping cart, it shall show the other prices to the right of the item instead of below it. #cart #layout | UI | So that the page is shorter. |  |
 |  | **R011** It shall also work on lidl.es and lidl.sk, the other Lidl webshops that use the euro. #sites | Functions | To cover all of Europe for any user, not only me. |  |
 |  | **R012** It shall also work on lidl.cz and lidl.pl, and shall compare prices in another currency at the day's exchange rate, showing that they are approximate. #sites #currency | Functions | To cover all of Europe for any user, not only me. |  |
-|  | **R013** It shall have a setting to switch each Lidl site on or off, and a site that is off shall not be shown on the page. #settings #sites | UI | To hide countries I don't shop in. |  |
+| ✓ | **R013** It shall have a setting to switch each Lidl site on or off, and a site that is off shall not be shown on the page. #settings #sites | UI | To hide countries I don't shop in. | Checked by me on 21 December 2026 in my own Chrome: it works. |
 
 ## Block diagram
 
@@ -139,7 +139,7 @@ Run the tests from the project folder with `node --test` (needs Node.js, nothing
 | The setting | By the AI in a test browser on 16 December 2026 | With "Only in the shopping cart", an open product page lost its prices straight away, an overview page showed none and sent no requests, and the cart still worked. The choice was remembered | No (one-off) |
 | Prices beside the item | By the AI in a test browser on 16 December 2026 | On lidl.de with two items, at five window widths from 420 to 1800 pixels, the prices covered none of the item's text, links or buttons | No (one-off) |
 
-The tests do not notice when Lidl changes its pages or its feed. Not checked: whether the converted prices match what a bank really charges, being signed in, Lidl Plus prices, the phone layout, and my own Chrome.
+The tests do not notice when Lidl changes its pages or its feed. Not checked: whether the converted prices match what a bank really charges, being signed in, Lidl Plus prices, the phone layout, and, apart from the setting for sites, my own Chrome.
 
 ## How this was made
 
