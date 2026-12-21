@@ -25,7 +25,10 @@ if [ -d "$CLOUD" ]; then
   mkdir -p "$CLOUD/lidl-compare"
   LOG="$CLOUD/lidl-compare/build-mac.log"
 fi
-exec > >(tee "$LOG") 2>&1
+
+# Everything below is one function, so that all it prints can be sent to the log as well.
+# (Written this way so that the script also runs with "sh scripts/build-mac.sh".)
+main() {
 echo "Log: $LOG"
 
 echo "== Versions"
@@ -52,13 +55,21 @@ xcodebuild -list -project "$PROJECT"
 
 # Only a check that it compiles. It is not signed, so Safari will not load this build.
 echo "== Compiling the macOS app, without signing"
-if xcodebuild -project "$PROJECT" -scheme "$APP_NAME (macOS)" -configuration Debug \
-  -derivedDataPath "$OUT/build" CODE_SIGNING_ALLOWED=NO build | tail -n 40; then
+xcodebuild -project "$PROJECT" -scheme "$APP_NAME (macOS)" -configuration Debug \
+  -derivedDataPath "$OUT/build" CODE_SIGNING_ALLOWED=NO build > "$OUT/xcodebuild.log" 2>&1
+BUILT=$?
+grep -E "error:|warning: .*lidl|BUILD (SUCCEEDED|FAILED)" "$OUT/xcodebuild.log" | head -n 60
+echo "-- the last lines:"
+tail -n 25 "$OUT/xcodebuild.log"
+if [ "$BUILT" -eq 0 ]; then
   echo "== Compiled."
 else
-  echo "== Compiling failed. The lines above say why."
+  echo "== Compiling failed. The lines above say why; all of it is in $OUT/xcodebuild.log"
 fi
 
 echo
 echo "Next: open \"$PROJECT\" and follow \"Safari on macOS and iOS\" in the README."
 open "$PROJECT"
+}
+
+main 2>&1 | tee "$LOG"
