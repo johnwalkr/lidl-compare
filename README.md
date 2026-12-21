@@ -125,7 +125,7 @@ After changing the code, press the round arrow on the extension's card and refre
 In Safari an extension is part of an app, and that app is built on a Mac with Xcode.
 
 1. On the Mac, install Xcode from the App Store and open it once.
-2. In the project folder, run `./safari/make.sh`. It runs Apple's converter on the `extension` folder, makes an Xcode project in `safari/lidl-compare`, checks that the macOS app compiles, and opens the project. What it prints is also saved in the `macos-logs/lidl-compare` folder of iCloud Drive.
+2. In the project folder, run `./scripts/build-mac.sh`. It runs Apple's converter on the `extension` folder, makes an Xcode project in `safari/lidl-compare`, checks that the macOS app compiles, and opens the project. What it prints is also saved in the `macos-logs/lidl-compare` folder of iCloud Drive.
 3. In Xcode, click the project at the top of the list on the left. For each of the four targets, under **Signing & Capabilities**, choose your Apple account as the team.
 4. **macOS:** choose the macOS scheme at the top and press Run. Then in Safari: Settings, Extensions, tick lidl-compare, and allow it on the Lidl sites.
 5. **iOS:** connect the iPhone, switch on Developer Mode on it (Settings, Privacy & Security), choose the iOS scheme and the phone at the top, and press Run. The first time, trust the developer on the phone under Settings, General, VPN & Device Management. Then switch the extension on under Settings, Apps, Safari, Extensions.

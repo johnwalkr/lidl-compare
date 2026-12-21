@@ -1,7 +1,7 @@
 #!/bin/bash
 # Makes the Safari version (macOS and iOS) of the extension. Run it on a Mac with Xcode:
 #
-#     ./safari/make.sh
+#     ./scripts/build-mac.sh
 #
 # It runs Apple's converter on the "extension" folder, which makes an Xcode project in
 # safari/lidl-compare with an app for macOS and one for iOS. The project uses the files in
@@ -19,11 +19,11 @@ OUT="safari"
 
 # A copy of everything this prints goes to iCloud Drive, when it is there, so that it can be
 # read on the PC.
-LOG="$OUT/make.log"
+LOG="$OUT/build-mac.log"
 CLOUD="$HOME/Library/Mobile Documents/com~apple~CloudDocs/macos-logs"
 if [ -d "$CLOUD" ]; then
   mkdir -p "$CLOUD/lidl-compare"
-  LOG="$CLOUD/lidl-compare/make.log"
+  LOG="$CLOUD/lidl-compare/build-mac.log"
 fi
 exec > >(tee "$LOG") 2>&1
 echo "Log: $LOG"
