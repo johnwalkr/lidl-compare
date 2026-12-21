@@ -176,7 +176,7 @@ The tests do not notice when Lidl changes its pages or its feed. Not checked: Sa
 
 ## Licence
 
-Free for anyone to use, change and share, under the MIT licence: see `LICENSE`. It is not made or endorsed by Lidl, and it comes without any warranty.
+Free for anyone to use, change and share for noncommercial purposes, under the PolyForm Noncommercial License 1.0.0: see `LICENSE`. Selling it, or a changed version of it, is not allowed. Versions of this project published before 21 December 2026 were under the MIT licence. It is not made or endorsed by Lidl, and it comes without any warranty.
 
 ## How this was made
 
