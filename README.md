@@ -26,7 +26,7 @@ How this list works:
 - The chart shows those counts over time. Its total is the requirements still wanted: a deprecated requirement leaves the total and is counted on a line of its own.
 - The first table counts the requirements in each state. It is updated whenever a requirement is added or its state changes.
 
-![A chart of the requirements over time: twelve requirements still wanted, two checked and ten not checked yet, and one deprecated](docs/requirements-chart.svg)
+![A chart of the requirements over time: thirteen requirements still wanted, two checked and eleven not checked yet, and one deprecated](docs/requirements-chart.svg)
 
 The chart is drawn by a script from every committed version of this README. The script is shared by all my projects and is not kept in this repo.
 
@@ -34,9 +34,9 @@ The chart is drawn by a script from every committed version of this README. The 
 | :- | :-: | -: |
 | Checked | ✓ | 2 |
 | Partly met | Δ | 0 |
-| Not checked yet | blank | 10 |
+| Not checked yet | blank | 11 |
 | Deprecated | D | 1 |
-| **Total** | | **12** |
+| **Total** | | **13** |
 
 | Tick | Requirement | Category | Rationale | Rationale for tick or D |
 | :-: | :- | :- | :- | :- |
@@ -53,6 +53,7 @@ The chart is drawn by a script from every committed version of this README. The 
 |  | **R011** It shall also work on lidl.es and lidl.sk, the other Lidl webshops that use the euro. #sites | Functions | To cover all of Europe for any user, not only me. |  |
 |  | **R012** It shall also work on lidl.cz and lidl.pl, and shall compare prices in another currency at the day's exchange rate, showing that they are approximate. #sites #currency | Functions | To cover all of Europe for any user, not only me. |  |
 | ✓ | **R013** It shall have a setting to switch each Lidl site on or off, and a site that is off shall not be shown on the page. #settings #sites | UI | To hide countries I don't shop in. | Checked by me on 21 December 2026 in my own Chrome: it works. |
+|  | **R014** It shall also work as a Safari extension on macOS and on iOS. #safari #platform | Coding | To use it on my MacBook. |  |
 
 ## Block diagram
 
@@ -93,13 +94,30 @@ flowchart LR
 
 There is nothing to build. In Chrome:
 
-1. Open `chrome://extensions` and switch on **Developer mode** (top right).
-2. Choose **Load unpacked** and pick the `extension` folder of this project.
-3. Open a Lidl site. Pages that were already open need a refresh.
+1. Download this project from GitHub (the green **Code** button, then **Download ZIP**) and unpack it.
+2. Open `chrome://extensions` and switch on **Developer mode** (top right).
+3. Choose **Load unpacked** and pick the `extension` folder of this project.
+4. Open a Lidl site. Pages that were already open need a refresh.
 
 To choose where prices are checked, click the extension's logo in the toolbar (it may be behind the puzzle piece): **On any page** or **Only in the shopping cart**. In the same place, each Lidl site can be switched off: it is then left out of the price lists and is not asked for prices. The site you are shopping on is always used for its own price. Open Lidl pages follow a change straight away.
 
 After changing the code, press the round arrow on the extension's card and refresh the Lidl page.
+
+## Safari on macOS and iOS
+
+**Not tested.** The script and these steps were written by the AI on Windows, where a Safari extension cannot be built. They are a best guess until they have worked on my MacBook and iPhone.
+
+In Safari an extension is part of an app, and that app is built on a Mac with Xcode.
+
+1. On the Mac, install Xcode from the App Store and open it once.
+2. In the project folder, run `./safari/make.sh`. It runs Apple's converter on the `extension` folder, makes an Xcode project in `safari/lidl-compare`, checks that the macOS app compiles, and opens the project. What it prints is also saved in the `macos-logs/lidl-compare` folder of iCloud Drive.
+3. In Xcode, click the project at the top of the list on the left. For each of the four targets, under **Signing & Capabilities**, choose your Apple account as the team.
+4. **macOS:** choose the macOS scheme at the top and press Run. Then in Safari: Settings, Extensions, tick lidl-compare, and allow it on the Lidl sites.
+5. **iOS:** connect the iPhone, switch on Developer Mode on it (Settings, Privacy & Security), choose the iOS scheme and the phone at the top, and press Run. The first time, trust the developer on the phone under Settings, General, VPN & Device Management. Then switch the extension on under Settings, Apps, Safari, Extensions.
+
+In Safari the extension asks seven other Lidl sites and the bank for each price, so it has to be allowed on all of them: choose **Always Allow on Every Website**, or allow each one.
+
+With a free Apple account the iPhone app stops working after seven days. Keeping it installed, or releasing it on the App Store, needs the paid Apple Developer Program.
 
 ## How it works
 
@@ -139,7 +157,11 @@ Run the tests from the project folder with `node --test` (needs Node.js, nothing
 | The setting | By the AI in a test browser on 16 December 2026 | With "Only in the shopping cart", an open product page lost its prices straight away, an overview page showed none and sent no requests, and the cart still worked. The choice was remembered | No (one-off) |
 | Prices beside the item | By the AI in a test browser on 16 December 2026 | On lidl.de with two items, at five window widths from 420 to 1800 pixels, the prices covered none of the item's text, links or buttons | No (one-off) |
 
-The tests do not notice when Lidl changes its pages or its feed. Not checked: whether the converted prices match what a bank really charges, being signed in, Lidl Plus prices, the phone layout, and, apart from the setting for sites, my own Chrome.
+The tests do not notice when Lidl changes its pages or its feed. Not checked: Safari on macOS and iOS, which has not been built or run at all, whether the converted prices match what a bank really charges, being signed in, Lidl Plus prices, the phone layout, and, apart from the setting for sites, my own Chrome.
+
+## Licence
+
+Free for anyone to use, change and share, under the MIT licence: see `LICENSE`. It is not made or endorsed by Lidl, and it comes without any warranty.
 
 ## How this was made
 
