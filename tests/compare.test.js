@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const sites = require("../extension/sites.js");
 const manifest = require("../extension/manifest.json");
-const { productId, feedUrl, chunk, isRefusal, toOffer, compare, RATES_URL, parseRates, ratesAge, convert, activeSites } = require("../extension/compare.js");
+const { productId, feedUrl, chunk, isRefusal, toOffer, compare, RATES_URL, parseRates, ratesAge, convert, activeSites, neededOrigins } = require("../extension/compare.js");
 
 const NL = sites.find((s) => s.code === "NL");
 // The made-up comparisons use these four, so that adding a site does not change them.
@@ -75,6 +75,11 @@ test("the manifest lists exactly the sites in sites.js", () => {
   // The sites, and the one address the exchange rates come from.
   assert.deepEqual(manifest.host_permissions, [...wanted, new URL("*", RATES_URL).href]);
   assert.deepEqual(manifest.content_scripts[0].matches, wanted);
+});
+
+test("the addresses Safari is asked to allow are exactly the ones in the manifest", () => {
+  assert.deepEqual(neededOrigins(sites), manifest.host_permissions);
+  assert.deepEqual(neededOrigins([NL]), ["https://www.lidl.nl/*", "https://www.ecb.europa.eu/stats/eurofxref/*"]);
 });
 
 test("a refusal is told apart from a passing fault and from a normal answer", () => {

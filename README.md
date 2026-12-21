@@ -27,7 +27,7 @@ These eight are all the Lidl webshops found in Europe on 18 December 2026. Lidl'
 
 ## Status
 
-It works in my own Chrome in the cart and while browsing; still to check is the Safari version (R014), which has not been built yet.
+It works in my own Chrome and in Safari on my MacBook; still to check are Safari on the iPhone (R014) and the new button that asks Safari to allow the Lidl sites.
 
 ## Requirements
 
@@ -41,15 +41,15 @@ How this list works:
 - The chart shows those counts over time. Its total is the requirements still wanted: a deprecated requirement leaves the total and is counted on a line of its own.
 - The first table counts the requirements in each state. It is updated whenever a requirement is added or its state changes.
 
-![A chart of the requirements over time: thirteen requirements still wanted, twelve checked and one not checked yet, and one deprecated](docs/requirements-chart.svg)
+![A chart of the requirements over time: thirteen requirements still wanted, twelve checked and one partly met, and one deprecated](docs/requirements-chart.svg)
 
 The chart is drawn by a script from every committed version of this README. The script is shared by all my projects and is not kept in this repo.
 
 | State | Mark | Requirements |
 | :- | :-: | -: |
 | Checked | ✓ | 12 |
-| Partly met | Δ | 0 |
-| Not checked yet | blank | 1 |
+| Partly met | Δ | 1 |
+| Not checked yet | blank | 0 |
 | Deprecated | D | 1 |
 | **Total** | | **13** |
 
@@ -68,7 +68,7 @@ The chart is drawn by a script from every committed version of this README. The 
 | ✓ | **R011** It shall also work on lidl.es and lidl.sk, the other Lidl webshops that use the euro. #sites | Functions | To cover all of Europe for any user, not only me. | Checked by me on 21 December 2026 in my own Chrome: it works on lidl.es and lidl.sk. |
 | ✓ | **R012** It shall also work on lidl.cz and lidl.pl, and shall compare prices in another currency at the day's exchange rate, showing that they are approximate. #sites #currency | Functions | To cover all of Europe for any user, not only me. | Checked on 21 December 2026: I saw lidl.cz and lidl.pl work in my own Chrome. Showing each price in its own currency, which was changed after that, was checked by the AI in a test browser on lidl.cz and lidl.de; I agreed that this is enough. |
 | ✓ | **R013** It shall have a setting to switch each Lidl site on or off, and a site that is off shall not be shown on the page. #settings #sites | UI | To hide countries I don't shop in. | Checked by me on 21 December 2026 in my own Chrome: it works. |
-|  | **R014** It shall also work as a Safari extension on macOS and on iOS. #safari #platform | Coding | To use it on my MacBook. |  |
+| Δ | **R014** It shall also work as a Safari extension on macOS and on iOS. #safari #platform | Coding | To use it on my MacBook. | Partly met on 22 December 2026: it works in Safari on my MacBook, checked by me, built unsigned and with each Lidl site allowed by hand in Safari's settings. Still missing: iOS, which has not been tried. |
 
 ## Block diagram
 
@@ -120,19 +120,21 @@ After changing the code, press the round arrow on the extension's card and refre
 
 ## Safari on macOS and iOS
 
-**Not tested.** The script and these steps were written by the AI on Windows, where a Safari extension cannot be built. They are a best guess until they have worked on my MacBook and iPhone.
+**Partly tested.** The script and these steps were written by the AI on Windows, where a Safari extension cannot be built. On my MacBook (macOS 27, Xcode 27) the script ran and the macOS app compiled on 21 December 2026, and the extension worked in Safari on 22 December 2026, unsigned. The iPhone has not been tried, and the **Allow all Lidl sites** button is a best guess until I report that it works in Safari.
 
 In Safari an extension is part of an app, and that app is built on a Mac with Xcode.
 
 1. On the Mac, install Xcode from the App Store and open it once.
-2. In the project folder, run `./scripts/build-mac.sh`. It runs Apple's converter on the `extension` folder, makes an Xcode project in `safari/lidl-compare`, checks that the macOS app compiles, and opens the project. What it prints is also saved in the `macos-logs/lidl-compare` folder of iCloud Drive.
-3. In Xcode, click the project at the top of the list on the left. For each of the four targets, under **Signing & Capabilities**, choose your Apple account as the team.
-4. **macOS:** choose the macOS scheme at the top and press Run. Then in Safari: Settings, Extensions, tick lidl-compare, and allow it on the Lidl sites.
+2. In the project folder, run `./scripts/build-mac.sh`. It runs Apple's converter on the `extension` folder, makes an Xcode project in `safari/lidl-compare`, checks that the macOS app compiles, and opens the project. What it prints is also saved in the `macos-logs/lidl-compare` folder of iCloud Drive. Running it again makes a fresh project, so the signing choices of step 3 have to be made again.
+3. In Xcode, click the project at the top of the list on the left, then a target, then **Signing & Capabilities**.
+   - **With the paid Apple Developer Program:** for each of the four targets choose your team, and for the two macOS targets also set **Signing Certificate** to **Development**. Apple's converter sets them to "Sign to Run Locally", and Safari does not list an extension signed that way.
+   - **Without it, macOS only:** leave the two macOS targets on "Sign to Run Locally". In Safari, tick **Allow unsigned extensions** under Settings, Developer (shown after ticking "Show features for web developers" under Settings, Advanced). Safari switches this off every time it quits.
+4. **macOS:** choose the scheme "lidl-compare (macOS)" at the top, with **My Mac** as the place to run it, not "My Mac (Designed for iPad)", and press Run. Then in Safari: Settings, Extensions, tick lidl-compare Extension.
 5. **iOS:** connect the iPhone, switch on Developer Mode on it (Settings, Privacy & Security), choose the iOS scheme and the phone at the top, and press Run. The first time, trust the developer on the phone under Settings, General, VPN & Device Management. Then switch the extension on under Settings, Apps, Safari, Extensions.
 
-In Safari the extension asks seven other Lidl sites and the bank for each price, so it has to be allowed on all of them: choose **Always Allow on Every Website**, or allow each one.
+In Safari the extension asks seven other Lidl sites and the bank for each price, so it has to be allowed on all of them, and Safari does not ask for them by itself. Click the extension's icon in the toolbar: when a site is missing, it shows the button **Allow all Lidl sites**, which asks Safari for all of them at once. Then refresh the Lidl page. If that does not work, allow each Lidl site by hand under Settings, Extensions, lidl-compare Extension.
 
-With a free Apple account the iPhone app stops working after seven days. Keeping it installed, or releasing it on the App Store, needs the paid Apple Developer Program.
+With a free Apple account the iPhone app stops working after seven days, and only a few apps can be made. Keeping it installed, or releasing it on the App Store, needs the paid Apple Developer Program.
 
 ## How it works
 
@@ -159,7 +161,7 @@ Run the tests from the project folder with `node --test` (needs Node.js, nothing
 | Reading product numbers | Program (`tests/compare.test.js`) | The number is found in real addresses from the Lidl sites, and not in other addresses | Yes |
 | Comparing prices | Program (`tests/compare.test.js`) | With made-up prices: cheaper, same and dearer are told apart, the biggest saving comes first, and nothing is called cheaper when it is sold out, in another currency, or has no price here | Yes |
 | Refusals | Program (`tests/compare.test.js`) | A refusal is told apart from a passing fault, and a paused site is never called cheaper | Yes |
-| Site lists | Program (`tests/compare.test.js`) | `sites.js` and `manifest.json` name the same sites | Yes |
+| Site lists | Program (`tests/compare.test.js`) | `sites.js` and `manifest.json` name the same sites, and the button for Safari asks for exactly the addresses in `manifest.json` | Yes |
 | Other currencies | Program (`tests/compare.test.js`) | With made-up rates: the bank's list is read and anything else is not, amounts are converted, a converted price is compared in the currency of the site being shopped on, and nothing is called cheaper without a rate | Yes |
 | On the real sites | By the AI in a test browser (Chromium) on 16 December 2026, before lidl.es and lidl.sk were added | On the other four sites, a product page and a cart with one item showed the right result for that day's prices. Also on lidl.de: a cart with two items, changing a quantity, and an overview page, where every product tile got its prices as it was scrolled into view | No (one-off) |
 | lidl.es and lidl.sk | By the AI in a test browser on 17 December 2026 | On both, a product page, a cart with one item and the tiles on the home page showed the prices of the other five sites. With five prices, the lists in the carts on lidl.es, lidl.sk and lidl.de covered none of the item's text, links or buttons at five window widths from 420 to 1800 pixels. lidl.be, lidl.fr and lidl.nl were not opened again | No (one-off) |
@@ -173,7 +175,10 @@ Run the tests from the project folder with `node --test` (needs Node.js, nothing
 | The setting | By the AI in a test browser on 16 December 2026 | With "Only in the shopping cart", an open product page lost its prices straight away, an overview page showed none and sent no requests, and the cart still worked. The choice was remembered | No (one-off) |
 | Prices beside the item | By the AI in a test browser on 16 December 2026 | On lidl.de with two items, at five window widths from 420 to 1800 pixels, the prices covered none of the item's text, links or buttons | No (one-off) |
 
-The tests do not notice when Lidl changes its pages or its feed. Not checked: Safari on macOS and iOS, which has not been built or run at all, whether the converted prices match what a bank really charges, being signed in, Lidl Plus prices, the phone layout, and, in my own Chrome, prices shown each in their own currency.
+| The button to allow the sites | By the AI in a test browser (Chromium, not Safari) on 22 December 2026 | In Chrome, where the sites are allowed from the start, the button is hidden. With a made-up "not allowed" answer the button showed, a click asked for the nine addresses, and it hid again. Whether Safari then really asks and allows them has not been checked | No (one-off) |
+| Safari on macOS | By me by hand on my MacBook on 22 December 2026 | Built unsigned with the script and Xcode, the extension showed prices in Safari after I allowed each Lidl site by hand in Safari's settings; Safari did not ask for them | No (one-off) |
+
+The tests do not notice when Lidl changes its pages or its feed. Not checked: Safari on iOS, the button to allow the sites in Safari itself, a signed build, whether the converted prices match what a bank really charges, being signed in, Lidl Plus prices, the phone layout, and, in my own Chrome, prices shown each in their own currency.
 
 ## Licence
 

@@ -27,3 +27,20 @@ chrome.storage.local.get({ off: [] }).then(({ off }) => {
     chrome.storage.local.set({ off: hidden });
   });
 });
+
+// Safari does not allow the Lidl sites when the extension is installed, and does not ask for the
+// ones the prices are fetched from. Where any is missing, show a button that asks for all at once.
+// In Chrome they are allowed from the start and the button stays hidden.
+const allow = document.getElementById("allow");
+const origins = LidlCompare.neededOrigins(LIDL_SITES);
+const checkAllowed = () =>
+  chrome.permissions
+    .contains({ origins })
+    .then((allowed) => (allow.hidden = allowed))
+    .catch(() => (allow.hidden = true));
+
+checkAllowed();
+// Asked straight from the click, which the browser requires.
+allow.querySelector("button").addEventListener("click", () =>
+  chrome.permissions.request({ origins }).then(checkAllowed, checkAllowed)
+);

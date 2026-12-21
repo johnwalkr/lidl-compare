@@ -114,11 +114,17 @@
     return sites.filter((site) => site.code === homeCode || !hidden.has(site.code));
   }
 
+  // Every address the extension asks: the Lidl sites and the exchange rates. Chrome allows them
+  // when the extension is installed; Safari has to be asked for them (see popup.js).
+  function neededOrigins(sites) {
+    return [...sites.map((site) => `https://${site.host}/*`), new URL("*", RATES_URL).href];
+  }
+
   function money(amount, currency) {
     return new Intl.NumberFormat("en-IE", { style: "currency", currency: currency || "EUR", currencyDisplay: "narrowSymbol" }).format(amount);
   }
 
-  const api = { productId, feedUrl, chunk, isRefusal, toOffer, compare, money, RATES_URL, parseRates, ratesAge, convert, activeSites };
+  const api = { productId, feedUrl, chunk, isRefusal, toOffer, compare, money, RATES_URL, parseRates, ratesAge, convert, activeSites, neededOrigins };
   root.LidlCompare = api;
   if (typeof module !== "undefined") module.exports = api;
 })(globalThis);

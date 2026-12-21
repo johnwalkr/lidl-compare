@@ -12,9 +12,17 @@
       fieldset + fieldset { margin-top: 12px; }
       #sites { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
       p { margin: 6px 0 0; font-size: 12px; color: #5f6368; }
+      #allow { margin-bottom: 12px; padding: 10px; border-radius: 6px; background: #fff3cd; }
+      #allow p { margin: 0 0 8px; color: #3c4043; }
+      #allow button { width: 100%; padding: 6px; border: 0; border-radius: 4px; background: #0050aa; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
     </style>
   </head>
   <body>
+    <div id="allow" hidden>
+      <p>The browser has not allowed lidl-compare on every Lidl site yet, so prices are missing.</p>
+      <button type="button">Allow all Lidl sites</button>
+      <p>Then refresh the Lidl page.</p>
+    </div>
     <fieldset>
       <legend>Check prices</legend>
       <label><input type="radio" name="where" value="all"> On any page</label>
@@ -26,6 +34,7 @@
       <p>A site that is off is not shown and not asked. The site you are shopping on is always used.</p>
     </fieldset>
     <script src="sites.js"></script>
+    <script src="compare.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>
