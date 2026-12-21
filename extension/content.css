@@ -17,7 +17,7 @@
 .lidlcmp-title { margin-bottom: 4px !important; font-weight: 700; }
 .lidlcmp-row {
   display: grid;
-  grid-template-columns: 70px 190px 1fr;
+  grid-template-columns: 70px 125px 1fr;
   gap: 8px;
   padding: 3px 6px !important;
   border-radius: 4px;

@@ -22,18 +22,13 @@
     a.href = row.offer.url;
     a.target = "_blank";
     a.rel = "noopener";
-    if (row.converted) a.title = priceText(row.offer);
     return a;
   }
 
   const priceText = (offer) => (offer.from ? "from " : "") + money(offer.price, offer.currency);
-  // A price in another currency also gets its rough value in the currency of this site.
-  // Where there is little room, only the rough value is shown; the price itself is in the link's tooltip.
-  const rowPrice = (row, small) => {
-    if (!row.converted) return priceText(row.offer);
-    const rough = `≈ ${money(row.converted.price, row.converted.currency)}`;
-    return small ? (row.offer.from ? "from " : "") + rough : `${priceText(row.offer)} ${rough}`;
-  };
+  // A difference with a site that has another currency is worked out at the exchange rate,
+  // so it is rough. The price itself is shown as that site gives it, in its own currency.
+  const rough = (row) => (row.converted ? "≈ " : "");
   const check = (id) => compare(home.code, known.get(id), sites, rates && rates.values);
 
   async function ask(ids) {
@@ -76,8 +71,8 @@
 
   const STATE_TEXT = {
     same: () => "same price",
-    cheaper: (row) => `${money(row.savingCents / 100, row.currency)} cheaper`,
-    dearer: (row) => `${money(-row.savingCents / 100, row.currency)} more`,
+    cheaper: (row) => `${rough(row)}${money(row.savingCents / 100, row.currency)} cheaper`,
+    dearer: (row) => `${rough(row)}${money(-row.savingCents / 100, row.currency)} more`,
     unavailable: () => "not available online now",
     missing: () => "not sold there",
     error: () => "could not be checked",
@@ -109,7 +104,7 @@
       const line = el("div", `lidlcmp-row lidlcmp-${row.state}`);
       line.append(
         el("span", "lidlcmp-site", `lidl.${row.site.code.toLowerCase()}`),
-        row.offer ? link(row, "lidlcmp-price", rowPrice(row, small)) : el("span", "lidlcmp-price", "–"),
+        row.offer ? link(row, "lidlcmp-price", priceText(row.offer)) : el("span", "lidlcmp-price", "–"),
         el("span", "lidlcmp-state", texts[row.state](row))
       );
       panel.append(line);
