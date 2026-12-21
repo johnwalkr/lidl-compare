@@ -1,10 +1,25 @@
 # lidl-compare
 
-A Chrome extension that checks whether the items you browse or put in the cart on a Lidl site are cheaper on the Lidl sites of other countries.
+A Chrome extension that checks whether the items you browse or put in the cart on a Lidl site are cheaper on Lidl's other webshops in Europe, with an option for every one of the eight that are known.
 
 ## Summary
 
-For anyone who shops online at Lidl and could buy from its shop in another country instead. In the cart of one Lidl site and while you browse it, the extension looks up the same items on the others (lidl.de, lidl.be, lidl.fr, lidl.nl, lidl.es, lidl.sk, lidl.cz and lidl.pl) and shows each price with a link, marking the cheaper ones. Czech and Polish prices are converted at the European Central Bank's daily rate, so they are approximate. Delivery costs, coupons and Lidl Plus prices are not taken into account.
+For anyone who shops online at Lidl and could buy from its shop in another country instead. In the cart of one Lidl site and while you browse it, the extension looks up the same items on the others and shows each price with a link, marking the cheaper ones. Czech and Polish prices are converted at the European Central Bank's daily rate, so they are approximate. Delivery costs, coupons and Lidl Plus prices are not taken into account.
+
+**It covers every Lidl webshop known in Europe, and each one has its own option.** In the extension's settings, each of the eight can be switched on or off, so you compare only with the countries you would buy from:
+
+| Country | Webshop | Currency |
+| :- | :- | :- |
+| Germany | lidl.de | euro |
+| Belgium | lidl.be | euro |
+| France | lidl.fr | euro |
+| Netherlands | lidl.nl | euro |
+| Spain | lidl.es | euro |
+| Slovakia | lidl.sk | euro |
+| Czechia | lidl.cz | koruna |
+| Poland | lidl.pl | złoty |
+
+These eight are all the Lidl webshops found in Europe on 18 December 2026. Lidl's sites in other countries show what is in the stores, but sell nothing online.
 
 ![A cart on lidl.de: beside each item, its price on the seven other Lidl sites, with the cheaper ones marked in green and the Czech and Polish prices converted to euros](docs/screenshots/cart.png)
 
@@ -99,7 +114,7 @@ There is nothing to build. In Chrome:
 3. Choose **Load unpacked** and pick the `extension` folder of this project.
 4. Open a Lidl site. Pages that were already open need a refresh.
 
-To choose where prices are checked, click the extension's logo in the toolbar (it may be behind the puzzle piece): **On any page** or **Only in the shopping cart**. In the same place, each Lidl site can be switched off: it is then left out of the price lists and is not asked for prices. The site you are shopping on is always used for its own price. Open Lidl pages follow a change straight away.
+To choose where prices are checked, click the extension's logo in the toolbar (it may be behind the puzzle piece): **On any page** or **Only in the shopping cart**. In the same place there is an option for each of the eight Lidl webshops, all switched on at first. Each can be switched off: it is then left out of the price lists and is not asked for prices. The site you are shopping on is always used for its own price. Open Lidl pages follow a change straight away.
 
 After changing the code, press the round arrow on the extension's card and refresh the Lidl page.
 
