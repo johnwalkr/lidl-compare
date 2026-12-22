@@ -4,3 +4,5 @@ xcodebuild.log
 # The Xcode project the script makes
 /CrossCart/
 /lidl-compare/
+# The Team ID the script remembers for signing
+team-id.txt

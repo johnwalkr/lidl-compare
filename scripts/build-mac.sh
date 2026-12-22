@@ -13,8 +13,8 @@
 #
 #     ./scripts/build-mac.sh screen
 #
-# Written on Windows. The conversion has worked on a Mac; the "screen" part is a best guess
-# until it has.
+# Written on Windows. The conversion and the "screen" part have worked on a Mac; putting the
+# signing settings back is a best guess until it has.
 
 set -u
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
@@ -67,6 +67,63 @@ for FILE in Main.html Style.css; do
 done
 }
 
+# Signing. Apple's converter makes a project with no team, and with the Mac targets set to
+# "Sign to Run Locally", which Safari does not list. So that these do not have to be chosen in
+# Xcode after every run, the team is remembered and put back.
+# The Team ID comes from, in this order: DEVELOPMENT_TEAM=... in front of the command, the
+# file safari/team-id.txt, or the project that is there before it is made again. It is kept
+# in safari/team-id.txt, which is not in git.
+TEAM=""
+TEAM_FILE="$OUT/team-id.txt"
+PBX="$OUT/$APP_NAME/$APP_NAME.xcodeproj/project.pbxproj"
+
+find_team() {
+  TEAM="${DEVELOPMENT_TEAM:-}"
+  if [ -z "$TEAM" ] && [ -f "$TEAM_FILE" ]; then
+    TEAM="$(tr -d ' \r\n' < "$TEAM_FILE")"
+  fi
+  if [ -z "$TEAM" ] && [ -f "$PBX" ]; then
+    # The team used most in the project as it is now.
+    TEAM="$(sed -n 's/.*DEVELOPMENT_TEAM = "\{0,1\}\([A-Za-z0-9]\{10\}\)"\{0,1\};.*/\1/p' "$PBX" \
+      | sort | uniq -c | sort -rn | head -n 1 | awk '{print $2}')"
+  fi
+  case "$TEAM" in
+    "") ;;
+    *[!A-Za-z0-9]*) echo "WARNING: \"$TEAM\" does not look like a Team ID; not used."; TEAM="" ;;
+  esac
+  if [ -n "$TEAM" ] && [ "${#TEAM}" -ne 10 ]; then
+    echo "WARNING: \"$TEAM\" does not look like a Team ID (ten characters); not used."
+    TEAM=""
+  fi
+  if [ -n "$TEAM" ]; then echo "$TEAM" > "$TEAM_FILE"; fi
+}
+
+set_signing() {
+  echo "== Signing settings"
+  if [ -z "$TEAM" ]; then
+    echo "No team is known yet, so the project has none. Choose the team once in Xcode"
+    echo "(Signing & Capabilities, for each target), or put your ten-character Team ID in"
+    echo "$TEAM_FILE. From the next run on, this script puts it back."
+    return 0
+  fi
+  if ! awk -v team="$TEAM" '
+    /DEVELOPMENT_TEAM = / { next }
+    { line = $0 }
+    /CODE_SIGN_IDENTITY.*= "-";/ { sub(/"-";/, "\"Apple Development\";", line); certs++ }
+    { print line }
+    /PRODUCT_BUNDLE_IDENTIFIER = / {
+      indent = $0; sub(/PRODUCT_BUNDLE_IDENTIFIER.*/, "", indent)
+      print indent "DEVELOPMENT_TEAM = " team ";"; teams++
+    }
+    END { printf "team put in %d places; \"Sign to Run Locally\" changed to Development in %d\n", teams, certs > "/dev/stderr" }
+  ' "$PBX" > "$PBX.new"; then
+    echo "WARNING: the signing settings could not be put in; choose them in Xcode."
+    return 0
+  fi
+  mv "$PBX.new" "$PBX"
+  echo "Team from $TEAM_FILE. To use another team, change that file or delete it."
+}
+
 # Everything below is one function, so that all it prints can be sent to the log as well.
 # (Written this way so that the script also runs with "sh scripts/build-mac.sh".)
 main() {
@@ -80,6 +137,7 @@ if ! xcodebuild -version; then
   exit 1
 fi
 
+find_team
 echo "== Converting"
 if ! xcrun safari-web-extension-converter extension \
   --project-location "$OUT" \
@@ -93,6 +151,7 @@ fi
 PROJECT="$OUT/$APP_NAME/$APP_NAME.xcodeproj"
 
 put_screen
+set_signing
 echo "== What the project holds"
 xcodebuild -list -project "$PROJECT"
 
