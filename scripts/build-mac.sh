@@ -101,7 +101,21 @@ fi
 # in safari/team-id.txt, which is not in git.
 TEAM=""
 TEAM_FILE="$OUT/team-id.txt"
-PBX="$OUT/$APP_NAME/$APP_NAME.xcodeproj/project.pbxproj"
+PBX=""
+
+# Where the project keeps its settings. Xcode 27 writes them in project.xcproj, with lines
+# like   "KEY": "value",   Older versions wrote project.pbxproj, with lines like   KEY = value;
+# Both are looked for and both are handled. Sets PBX, to nothing when neither is found.
+find_pbx() {
+  PBX=""
+  for NAME in project.xcproj project.pbxproj; do
+    if [ -r "$OUT/$APP_NAME/$APP_NAME.xcodeproj/$NAME" ]; then
+      PBX="$OUT/$APP_NAME/$APP_NAME.xcodeproj/$NAME"
+      return 0
+    fi
+  done
+  PBX="$(find "$OUT/$APP_NAME" \( -name "project.xcproj" -o -name "project.pbxproj" \) -not -path "*/build/*" 2>/dev/null | head -n 1)"
+}
 
 # Xcode keeps a list of the teams of the Apple accounts that are signed in. This picks the
 # first one that is not a free "Personal Team". Prints nothing when there is none.
@@ -118,9 +132,10 @@ find_team() {
   if [ -z "$TEAM" ] && [ -f "$TEAM_FILE" ]; then
     TEAM="$(tr -d ' \r\n' < "$TEAM_FILE")"
   fi
-  if [ -z "$TEAM" ] && [ -f "$PBX" ]; then
+  find_pbx
+  if [ -z "$TEAM" ] && [ -n "$PBX" ] && [ -r "$PBX" ]; then
     # The team used most in the project as it is now.
-    TEAM="$(sed -n 's/.*DEVELOPMENT_TEAM = "\{0,1\}\([A-Za-z0-9]\{10\}\)"\{0,1\};.*/\1/p' "$PBX" \
+    TEAM="$(sed -n 's/.*DEVELOPMENT_TEAM"\{0,1\} *[=:] *"\{0,1\}\([A-Za-z0-9]\{10\}\)"\{0,1\}[;,].*/\1/p' "$PBX" \
       | sort | uniq -c | sort -rn | head -n 1 | awk '{print $2}')"
   fi
   if [ -z "$TEAM" ]; then
@@ -147,18 +162,29 @@ set_signing() {
     echo "$TEAM_FILE. From the next run on, this script puts it back."
     return 0
   fi
+  find_pbx
+  if [ -z "$PBX" ] || [ ! -r "$PBX" ]; then
+    echo "WARNING: the project's settings file (project.xcproj or project.pbxproj) was not found or cannot be read,"
+    echo "so the team could not be put in; choose it in Xcode. What is in the project folder:"
+    ls -la "$OUT/$APP_NAME" "$OUT/$APP_NAME/$APP_NAME.xcodeproj" 2>&1
+    return 0
+  fi
+  echo "Settings file: $PBX"
   if ! awk -v team="$TEAM" '
-    /DEVELOPMENT_TEAM = / { next }
+    /DEVELOPMENT_TEAM"? *[=:]/ { next }
     { line = $0 }
-    /CODE_SIGN_IDENTITY.*= "-";/ { sub(/"-";/, "\"Apple Development\";", line); certs++ }
+    /CODE_SIGN_IDENTITY.*[=:] *"-"/ { sub(/"-"/, "\"Apple Development\"", line); certs++ }
     { print line }
-    /PRODUCT_BUNDLE_IDENTIFIER = / {
-      indent = $0; sub(/PRODUCT_BUNDLE_IDENTIFIER.*/, "", indent)
-      print indent "DEVELOPMENT_TEAM = " team ";"; teams++
+    /PRODUCT_BUNDLE_IDENTIFIER"? *[=:]/ {
+      indent = $0; sub(/"?PRODUCT_BUNDLE_IDENTIFIER.*/, "", indent)
+      if ($0 ~ /"PRODUCT_BUNDLE_IDENTIFIER" *:/) print indent "\"DEVELOPMENT_TEAM\": \"" team "\","
+      else print indent "DEVELOPMENT_TEAM = " team ";"
+      teams++
     }
     END { printf "team put in %d places; \"Sign to Run Locally\" changed to Development in %d\n", teams, certs > "/dev/stderr" }
   ' "$PBX" > "$PBX.new"; then
     echo "WARNING: the signing settings could not be put in; choose them in Xcode."
+    rm -f "$PBX.new"
     return 0
   fi
   mv "$PBX.new" "$PBX"
