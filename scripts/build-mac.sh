@@ -4,7 +4,7 @@
 #     ./scripts/build-mac.sh
 #
 # It runs Apple's converter on the "extension" folder, which makes an Xcode project in
-# safari/lidl-compare with an app for macOS and one for iOS. The project uses the files in
+# safari/CrossCart with an app for macOS and one for iOS. The project uses the files in
 # "extension" where they are, so a change there is in the next build; run this again only
 # when a file is added to or removed from "extension".
 #
@@ -13,8 +13,8 @@
 set -u
 cd "$(dirname "$0")/.."
 
-APP_NAME="${APP_NAME:-lidl-compare}"
-BUNDLE_ID="${BUNDLE_ID:-com.johnwalkr.lidl-compare}"
+APP_NAME="${APP_NAME:-CrossCart}"
+BUNDLE_ID="${BUNDLE_ID:-com.johnwalkr.crosscart}"
 OUT="safari"
 
 # A copy of everything this prints goes to iCloud Drive, when it is there, so that it can be

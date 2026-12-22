@@ -1,10 +1,12 @@
 # lidl-compare
 
-A Chrome extension that checks whether the items you browse or put in the cart on a Lidl site are cheaper on Lidl's other webshops in Europe, with an option for every one of the eight that are known.
+A browser extension for Chrome and Safari, shown to users as CrossCart, that checks whether the items you browse or put in the cart on a Lidl site are cheaper on Lidl's other webshops in Europe, with an option for every one of the eight that are known.
 
 ## Summary
 
 For anyone who shops online at Lidl and could buy from its shop in another country instead. In the cart of one Lidl site and while you browse it, the extension looks up the same items on the others and shows each price with a link, marking the cheaper ones. Each price is shown in its own site's currency. Where that is not the currency of the site you are shopping on, the difference is worked out at the European Central Bank's daily rate, so it is approximate. Delivery costs, coupons and Lidl Plus prices are not taken into account.
+
+In the browser the extension is called **CrossCart**, the name it is meant to have in the App Store; `lidl-compare` is the name of this project and its repository.
 
 **It covers every Lidl webshop known in Europe, and each one has its own option.** In the extension's settings, each of the eight can be switched on or off, so you compare only with the countries you would buy from:
 
@@ -27,7 +29,7 @@ These eight are all the Lidl webshops found in Europe on 18 December 2026. Lidl'
 
 ## Status
 
-It works in my own Chrome and in Safari on my MacBook and my iPhone; a signed build for the App Store is next.
+It works in my own Chrome and in Safari on my MacBook and my iPhone; next are a signed build for the App Store and building it on the Mac under its new name, CrossCart.
 
 ## Requirements
 
@@ -80,7 +82,7 @@ flowchart LR
         A1[Shopping cart]
         A2[Product and overview pages]
     end
-    subgraph EXT[lidl-compare Chrome extension]
+    subgraph EXT[CrossCart browser extension]
         B1[Read the cart]
         B2[Look up the items, remember prices for 30 minutes, pause a site that refuses]
         B3[Compare prices, converting other currencies]
@@ -120,19 +122,19 @@ After changing the code, press the round arrow on the extension's card and refre
 
 ## Safari on macOS and iOS
 
-**Tested by me on my own MacBook and iPhone only.** The script and these steps were written by the AI on Windows, where a Safari extension cannot be built. On my MacBook (macOS 27, Xcode 27) the script ran and the macOS app compiled on 21 December 2026, and the extension worked in Safari on 22 December 2026, unsigned. The **Allow all Lidl sites** button showed and worked there on the same day. The extension also worked in Safari on my iPhone on 22 December 2026. A signed build with the paid Apple Developer Program has not been made.
+**Tested by me on my own MacBook and iPhone only.** The script and these steps were written by the AI on Windows, where a Safari extension cannot be built. On my MacBook (macOS 27, Xcode 27) the script ran and the macOS app compiled on 21 December 2026, and the extension worked in Safari on 22 December 2026, unsigned. The **Allow all Lidl sites** button showed and worked there on the same day. The extension also worked in Safari on my iPhone on 22 December 2026. Both were built when the app was still called lidl-compare; since the rename to CrossCart, with the app ID `com.johnwalkr.crosscart`, it has not been built on the Mac, so the names in the steps below are a best guess. The new name makes a new app: remove the old lidl-compare app from the Mac and the iPhone. A signed build with the paid Apple Developer Program has not been made.
 
 In Safari an extension is part of an app, and that app is built on a Mac with Xcode.
 
 1. On the Mac, install Xcode from the App Store and open it once.
-2. In the project folder, run `./scripts/build-mac.sh`. It runs Apple's converter on the `extension` folder, makes an Xcode project in `safari/lidl-compare`, checks that the macOS app compiles, and opens the project. What it prints is also saved in the `macos-logs/lidl-compare` folder of iCloud Drive. Running it again makes a fresh project, so the signing choices of step 3 have to be made again.
+2. In the project folder, run `./scripts/build-mac.sh`. It runs Apple's converter on the `extension` folder, makes an Xcode project in `safari/CrossCart`, checks that the macOS app compiles, and opens the project. What it prints is also saved in the `macos-logs/lidl-compare` folder of iCloud Drive. Running it again makes a fresh project, so the signing choices of step 3 have to be made again.
 3. In Xcode, click the project at the top of the list on the left, then a target, then **Signing & Capabilities**.
    - **With the paid Apple Developer Program:** for each of the four targets choose your team, and for the two macOS targets also set **Signing Certificate** to **Development**. Apple's converter sets them to "Sign to Run Locally", and Safari does not list an extension signed that way.
    - **Without it, macOS only:** leave the two macOS targets on "Sign to Run Locally". In Safari, tick **Allow unsigned extensions** under Settings, Developer (shown after ticking "Show features for web developers" under Settings, Advanced). Safari switches this off every time it quits.
-4. **macOS:** choose the scheme "lidl-compare (macOS)" at the top, with **My Mac** as the place to run it, not "My Mac (Designed for iPad)", and press Run. Then in Safari: Settings, Extensions, tick lidl-compare Extension.
+4. **macOS:** choose the scheme "CrossCart (macOS)" at the top, with **My Mac** as the place to run it, not "My Mac (Designed for iPad)", and press Run. Then in Safari: Settings, Extensions, tick CrossCart Extension.
 5. **iOS:** connect the iPhone, switch on Developer Mode on it (Settings, Privacy & Security), choose the iOS scheme and the phone at the top, and press Run. The first time, trust the developer on the phone under Settings, General, VPN & Device Management. Then switch the extension on under Settings, Apps, Safari, Extensions.
 
-In Safari the extension asks seven other Lidl sites and the bank for each price, so it has to be allowed on all of them, and Safari does not ask for them by itself. Click the extension's icon in the toolbar: when a site is missing, it shows the button **Allow all Lidl sites**, which asks Safari for all of them at once. Then refresh the Lidl page. If that does not work, allow each Lidl site by hand under Settings, Extensions, lidl-compare Extension.
+In Safari the extension asks seven other Lidl sites and the bank for each price, so it has to be allowed on all of them, and Safari does not ask for them by itself. Click the extension's icon in the toolbar: when a site is missing, it shows the button **Allow all Lidl sites**, which asks Safari for all of them at once. Then refresh the Lidl page. If that does not work, allow each Lidl site by hand under Settings, Extensions, CrossCart Extension.
 
 With a free Apple account the iPhone app stops working after seven days, and only a few apps can be made. Keeping it installed, or releasing it on the App Store, needs the paid Apple Developer Program.
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "lidl-compare",
-  "version": "0.4.1",
+  "name": "CrossCart",
+  "version": "0.5.0",
   "description": "Shows when items you browse or put in the cart on a Lidl site are cheaper on the Lidl sites of other countries.",
   "icons": {
     "16": "icons/16.png",
@@ -23,7 +23,7 @@
     "https://www.ecb.europa.eu/stats/eurofxref/*"
   ],
   "action": {
-    "default_title": "lidl-compare",
+    "default_title": "CrossCart",
     "default_popup": "popup.html",
     "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
   },

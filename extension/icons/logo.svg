@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <title>lidl-compare</title>
-  <rect width="128" height="128" fill="#0050aa"/>
+  <title>CrossCart</title>
+  <rect width="128" height="128" fill="#fff000"/>
   <circle cx="64" cy="64" r="59" fill="#e60a14"/>
-  <circle cx="64" cy="64" r="51" fill="#fff000"/>
-  <path d="M27 38h15v38h14v14H27z" fill="#0050aa"/>
-  <path d="M97.4 50.6a19 19 0 1 0 0 26.8" fill="none" stroke="#e60a14" stroke-width="14"/>
+  <circle cx="64" cy="64" r="51" fill="#0050aa"/>
+  <path d="M57.3 52.7a16 16 0 1 0 0 22.6" fill="none" stroke="#fff000" stroke-width="12"/>
+  <path d="M95.3 52.7a16 16 0 1 0 0 22.6" fill="none" stroke="#fff000" stroke-width="18"/>
+  <path d="M95.3 52.7a16 16 0 1 0 0 22.6" fill="none" stroke="#e60a14" stroke-width="12"/>
 </svg>
