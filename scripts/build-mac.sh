@@ -8,7 +8,7 @@
 # "extension" where they are, so a change there is in the next build; run this again only
 # when a file is added to or removed from "extension".
 #
-# To put only the app's screen (safari/app-screen) into the project that is already there,
+# To put only the app's screen (safari/app-screen) and its large icons into the project that is already there,
 # without making the project again and so without losing its signing settings:
 #
 #     ./scripts/build-mac.sh screen
@@ -67,15 +67,51 @@ for FILE in Main.html Style.css; do
 done
 }
 
+# The app's icon. The converter makes the app's icons from the largest icon of the extension,
+# which is 1024 pixels, the size the App Store asks for. To be sure, the 1024 and 512 pixel
+# ones in the project are replaced by ours, and every size in the project is listed.
+put_icon() {
+echo "== The app's icon"
+ICONS="$(find "$OUT/$APP_NAME" -type d -name "AppIcon.appiconset" -not -path "*/build/*" | head -n 1)"
+if [ -z "$ICONS" ]; then
+  echo "WARNING: no AppIcon set in the project, so the icon could not be checked."
+  return 0
+fi
+BIG=0
+for PNG in "$ICONS"/*.png; do
+  [ -f "$PNG" ] || continue
+  WIDTH="$(sips -g pixelWidth "$PNG" 2>/dev/null | awk '/pixelWidth/ {print $2}')"
+  case "$WIDTH" in
+    1024|512) cp "extension/icons/$WIDTH.png" "$PNG"; echo "$WIDTH pixels: replaced $(basename "$PNG")" ;;
+    *) echo "${WIDTH:-?} pixels: $(basename "$PNG")" ;;
+  esac
+  if [ "$WIDTH" = "1024" ]; then BIG=1; fi
+done
+if [ "$BIG" -eq 0 ]; then
+  echo "WARNING: the project has no 1024 pixel icon. The App Store will ask for one."
+fi
+}
+
 # Signing. Apple's converter makes a project with no team, and with the Mac targets set to
 # "Sign to Run Locally", which Safari does not list. So that these do not have to be chosen in
 # Xcode after every run, the team is remembered and put back.
 # The Team ID comes from, in this order: DEVELOPMENT_TEAM=... in front of the command, the
-# file safari/team-id.txt, or the project that is there before it is made again. It is kept
+# file safari/team-id.txt, the project that is there before it is made again, or the paid
+# team in Xcode's own list of accounts. It is kept
 # in safari/team-id.txt, which is not in git.
 TEAM=""
 TEAM_FILE="$OUT/team-id.txt"
 PBX="$OUT/$APP_NAME/$APP_NAME.xcodeproj/project.pbxproj"
+
+# Xcode keeps a list of the teams of the Apple accounts that are signed in. This picks the
+# first one that is not a free "Personal Team". Prints nothing when there is none.
+xcode_team() {
+  defaults read com.apple.dt.Xcode 2>/dev/null | awk '
+    /isFreeProvisioningTeam = 0;/ { paid = 1 }
+    /isFreeProvisioningTeam = 1;/ { paid = 0 }
+    /teamID = / && paid { id = $0; sub(/.*teamID = "?/, "", id); sub(/"?;.*/, "", id); print id; exit }
+  '
+}
 
 find_team() {
   TEAM="${DEVELOPMENT_TEAM:-}"
@@ -86,6 +122,11 @@ find_team() {
     # The team used most in the project as it is now.
     TEAM="$(sed -n 's/.*DEVELOPMENT_TEAM = "\{0,1\}\([A-Za-z0-9]\{10\}\)"\{0,1\};.*/\1/p' "$PBX" \
       | sort | uniq -c | sort -rn | head -n 1 | awk '{print $2}')"
+  fi
+  if [ -z "$TEAM" ]; then
+    # The paid team Xcode itself knows about, from Xcode's own settings on this Mac.
+    TEAM="$(xcode_team)"
+    if [ -n "$TEAM" ]; then echo "Team taken from Xcode's accounts."; fi
   fi
   case "$TEAM" in
     "") ;;
@@ -151,6 +192,7 @@ fi
 PROJECT="$OUT/$APP_NAME/$APP_NAME.xcodeproj"
 
 put_screen
+put_icon
 set_signing
 echo "== What the project holds"
 xcodebuild -list -project "$PROJECT"
@@ -175,7 +217,7 @@ open "$PROJECT"
 }
 
 if [ "${1:-}" = "screen" ]; then
-  { put_screen && echo "Done. Press Run in Xcode to see it."; } 2>&1 | tee "$LOG"
+  { put_screen && put_icon && echo "Done. Press Run in Xcode to see it."; } 2>&1 | tee "$LOG"
 else
   main 2>&1 | tee "$LOG"
 fi

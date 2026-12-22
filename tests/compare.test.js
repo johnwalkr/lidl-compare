@@ -77,6 +77,21 @@ test("the manifest lists exactly the sites in sites.js", () => {
   assert.deepEqual(manifest.content_scripts[0].matches, wanted);
 });
 
+test("every icon in the manifest is there, has the size its name says, and has no see-through part", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  // The App Store takes its icon from the largest one, and refuses one that is not 1024 pixels.
+  assert.ok("1024" in manifest.icons);
+  for (const [size, file] of Object.entries(manifest.icons)) {
+    const png = fs.readFileSync(path.join(__dirname, "..", "extension", file));
+    assert.equal(png.toString("latin1", 1, 4), "PNG", file);
+    assert.equal(png.readUInt32BE(16), Number(size), `${file} width`);
+    assert.equal(png.readUInt32BE(20), Number(size), `${file} height`);
+    // Colour type 2 is plain colour without an alpha channel, which the App Store requires.
+    assert.equal(png[25], 2, `${file} has an alpha channel or a palette`);
+  }
+});
+
 test("the addresses Safari is asked to allow are exactly the ones in the manifest", () => {
   assert.deepEqual(neededOrigins(sites), manifest.host_permissions);
   assert.deepEqual(neededOrigins([NL]), ["https://www.lidl.nl/*", "https://www.ecb.europa.eu/stats/eurofxref/*"]);
