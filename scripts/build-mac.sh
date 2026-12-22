@@ -13,8 +13,9 @@
 #
 #     ./scripts/build-mac.sh screen
 #
-# Written on Windows. The conversion and the "screen" part have worked on a Mac; putting the
-# signing settings back is a best guess until it has.
+# Written on Windows. On a Mac (macOS 27, Xcode 27) these have worked: the conversion, the
+# "screen" part, and putting the team back from safari/team-id.txt. Still a best guess: the
+# icon step, and taking the team from Xcode's own list of accounts.
 
 set -u
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
