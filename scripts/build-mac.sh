@@ -50,6 +50,19 @@ if ! xcrun safari-web-extension-converter extension \
 fi
 
 PROJECT="$OUT/$APP_NAME/$APP_NAME.xcodeproj"
+
+# The app's only screen: Apple's converter makes one with an icon and one line of text.
+# Ours, in safari/app-screen, says how to switch the extension on. Script.js stays Apple's.
+echo "== Putting our own screen into the app"
+for FILE in Main.html Style.css; do
+  TARGET="$(find "$OUT/$APP_NAME" -name "$FILE" -not -path "*/build/*" | head -n 1)"
+  if [ -n "$TARGET" ]; then
+    cp "$OUT/app-screen/$FILE" "$TARGET"
+    echo "replaced $TARGET"
+  else
+    echo "WARNING: no $FILE in the project, so the app keeps Apple's standard screen."
+  fi
+done
 echo "== What the project holds"
 xcodebuild -list -project "$PROJECT"
 

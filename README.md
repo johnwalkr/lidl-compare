@@ -97,10 +97,15 @@ flowchart LR
     subgraph OTHER[All eight Lidl sites]
         C1[Product feed]
     end
+    subgraph APP[CrossCart app for macOS and iOS]
+        E1[Carry the extension into Safari]
+        E2[Say how to switch it on]
+    end
     subgraph BANK[European Central Bank]
         D1[Daily exchange rates]
     end
     D1 -- rates for koruna and zloty, twice a day at most --> B2
+    E1 -- the extension's files, in Safari only --> EXT
     A1 -- product numbers --> B1
     A2 -- product numbers --> B5
     B2 -- product numbers --> C1
@@ -122,12 +127,12 @@ After changing the code, press the round arrow on the extension's card and refre
 
 ## Safari on macOS and iOS
 
-**Tested by me on my own MacBook and iPhone only.** The script and these steps were written by the AI on Windows, where a Safari extension cannot be built. On my MacBook (macOS 27, Xcode 27) the script ran and the macOS app compiled on 21 December 2026, and the extension worked in Safari on 22 December 2026, unsigned. The **Allow all Lidl sites** button showed and worked there on the same day. The extension also worked in Safari on my iPhone on 22 December 2026. Both were built when the app was still called lidl-compare; since the rename to CrossCart, with the app ID `com.johnwalkr.crosscart`, it has not been built on the Mac, so the names in the steps below are a best guess. The new name makes a new app: remove the old lidl-compare app from the Mac and the iPhone. A signed build with the paid Apple Developer Program has not been made.
+**Tested by me on my own MacBook and iPhone only.** The script and these steps were written by the AI on Windows, where a Safari extension cannot be built. On my MacBook (macOS 27, Xcode 27) the script ran and the macOS app compiled on 21 December 2026, and the extension worked in Safari on 22 December 2026, unsigned. The **Allow all Lidl sites** button showed and worked there on the same day. The extension also worked in Safari on my iPhone on 22 December 2026. Both were built when the app was still called lidl-compare; since the rename to CrossCart, with the app ID `com.johnwalkr.crosscart`, it has not been built on the Mac, so the names in the steps below are a best guess. The app's instruction screen was added after that too, and has only been looked at in a test browser on Windows, not in the app. The new name makes a new app: remove the old lidl-compare app from the Mac and the iPhone. A signed build with the paid Apple Developer Program has not been made.
 
 In Safari an extension is part of an app, and that app is built on a Mac with Xcode.
 
 1. On the Mac, install Xcode from the App Store and open it once.
-2. In the project folder, run `./scripts/build-mac.sh`. It runs Apple's converter on the `extension` folder, makes an Xcode project in `safari/CrossCart`, checks that the macOS app compiles, and opens the project. What it prints is also saved in the `macos-logs/lidl-compare` folder of iCloud Drive. Running it again makes a fresh project, so the signing choices of step 3 have to be made again.
+2. In the project folder, run `./scripts/build-mac.sh`. It runs Apple's converter on the `extension` folder, makes an Xcode project in `safari/CrossCart`, puts our own screen into the app (the files in `safari/app-screen`, which say how to switch the extension on), checks that the macOS app compiles, and opens the project. What it prints is also saved in the `macos-logs/lidl-compare` folder of iCloud Drive. Running it again makes a fresh project, so the signing choices of step 3 have to be made again.
 3. In Xcode, click the project at the top of the list on the left, then a target, then **Signing & Capabilities**.
    - **With the paid Apple Developer Program:** for each of the four targets choose your team, and for the two macOS targets also set **Signing Certificate** to **Development**. Apple's converter sets them to "Sign to Run Locally", and Safari does not list an extension signed that way.
    - **Without it, macOS only:** leave the two macOS targets on "Sign to Run Locally". In Safari, tick **Allow unsigned extensions** under Settings, Developer (shown after ticking "Show features for web developers" under Settings, Advanced). Safari switches this off every time it quits.
@@ -178,6 +183,7 @@ Run the tests from the project folder with `node --test` (needs Node.js, nothing
 | Prices beside the item | By the AI in a test browser on 16 December 2026 | On lidl.de with two items, at five window widths from 420 to 1800 pixels, the prices covered none of the item's text, links or buttons | No (one-off) |
 
 | The button to allow the sites | By the AI in a test browser (Chromium, not Safari) on 22 December 2026 | In Chrome, where the sites are allowed from the start, the button is hidden. With a made-up "not allowed" answer the button showed, a click asked for the nine addresses, and it hid again. | No (one-off) |
+| The app's instruction screen | By the AI in a test browser (Chromium, not the app) on 22 December 2026 | The iPhone version fits a screen of 375 by 560 points without scrolling, and the Mac version fits the app's window of 425 by 325. Not checked: that the build script finds Apple's screen in the Xcode project and replaces it, and how it looks in the real app | No (one-off) |
 | Safari on iOS | By me by hand on my iPhone on 22 December 2026 | Built with Xcode and run on the phone, the extension showed the other sites' prices in Safari, and "not sold there" for an item that only lidl.be sells | No (one-off) |
 | The button to allow the sites, in Safari | By me by hand on my MacBook on 22 December 2026 | In Safari on macOS the button showed and worked | No (one-off) |
 | Safari on macOS | By me by hand on my MacBook on 22 December 2026 | Built unsigned with the script and Xcode, the extension showed prices in Safari after I allowed each Lidl site by hand in Safari's settings; Safari did not ask for them | No (one-off) |

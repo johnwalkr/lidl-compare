@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="../Style.css">
+    <script src="../Script.js" defer></script>
+</head>
+<body>
+    <!-- The app's only screen. scripts/build-mac.sh copies it over the one Apple's converter makes.
+         Script.js, which is Apple's, adds platform-ios or platform-mac and state-on or state-off to the body. -->
+    <img src="../Icon.png" width="96" height="96" alt="CrossCart icon">
+    <h1>CrossCart</h1>
+    <p class="lead platform-ios">Shows what the items in your Lidl cart cost in Lidl's webshops in other countries. It works inside Safari.</p>
+
+    <div class="platform-ios steps">
+        <h2>Switch it on</h2>
+        <ol>
+            <li>Open <b>Settings</b>, then <b>Apps</b>, <b>Safari</b>, <b>Extensions</b>.</li>
+            <li>Tap <b>CrossCart Extension</b> and switch on <b>Allow Extension</b>.</li>
+            <li>In Safari, open a product on a Lidl webshop.</li>
+            <li>Tap the icon at the left of the address bar, then <b>CrossCart</b>.</li>
+            <li>Tap <b>Allow all Lidl sites</b> and reload the page.</li>
+        </ol>
+    </div>
+
+    <div class="platform-mac steps">
+        <p class="state-unknown">Switch on CrossCart Extension in Safari's Extensions settings.</p>
+        <p class="state-on">CrossCart Extension is switched on.</p>
+        <p class="state-off">CrossCart Extension is switched off. Switch it on in Safari's Extensions settings.</p>
+        <button class="open-preferences">Quit and Open Safari Settings…</button>
+        <p class="then">Then open a Lidl webshop in Safari, click the CrossCart icon in the toolbar, choose <b>Allow all Lidl sites</b> and reload the page.</p>
+    </div>
+
+    <p class="small"><span class="platform-ios">The prices appear below the cart button and beside each item in the cart. </span>CrossCart is not made by or connected with Lidl.</p>
+</body>
+</html>

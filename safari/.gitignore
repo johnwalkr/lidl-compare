@@ -1,3 +1,6 @@
 build/
 build-mac.log
 xcodebuild.log
+# The Xcode project the script makes
+/CrossCart/
+/lidl-compare/
