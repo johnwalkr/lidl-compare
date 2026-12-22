@@ -3,15 +3,35 @@
 #
 #     ./scripts/build-mac.sh
 #
-# It runs Apple's converter on the "extension" folder, which makes an Xcode project in
+# It first gets the newest version of the project with "git pull". Then it runs Apple's converter on the "extension" folder, which makes an Xcode project in
 # safari/CrossCart with an app for macOS and one for iOS. The project uses the files in
 # "extension" where they are, so a change there is in the next build; run this again only
 # when a file is added to or removed from "extension".
 #
-# Written on Windows and not run yet: a best guess until it has worked on a Mac.
+# To put only the app's screen (safari/app-screen) into the project that is already there,
+# without making the project again and so without losing its signing settings:
+#
+#     ./scripts/build-mac.sh screen
+#
+# Written on Windows. The conversion has worked on a Mac; the "screen" part is a best guess
+# until it has.
 
 set -u
+SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$0")/.."
+
+# First get the newest version from GitHub, then start again, so that a newer copy of this
+# script is the one that runs. In one block, so that it is read as a whole before the pull
+# can change this file.
+{
+  if [ "${1:-}" = "--pulled" ]; then
+    shift
+  else
+    echo "== Getting the newest version (git pull)"
+    git pull --ff-only || echo "WARNING: git pull did not work. Carrying on with the files that are here."
+    exec sh "$SELF" --pulled "$@"
+  fi
+}
 
 APP_NAME="${APP_NAME:-CrossCart}"
 BUNDLE_ID="${BUNDLE_ID:-com.johnwalkr.crosscart}"
@@ -25,6 +45,27 @@ if [ -d "$CLOUD" ]; then
   mkdir -p "$CLOUD/lidl-compare"
   LOG="$CLOUD/lidl-compare/build-mac.log"
 fi
+
+# The app's only screen: Apple's converter makes one with an icon and one line of text.
+# Ours, in safari/app-screen, says how to switch the extension on. Script.js stays Apple's.
+put_screen() {
+echo "== Putting our own screen into the app"
+if [ ! -d "$OUT/$APP_NAME" ]; then
+  echo "There is no project in $OUT/$APP_NAME yet. Run this script without \"screen\" first."
+  return 1
+fi
+for FILE in Main.html Style.css; do
+  TARGET="$(find "$OUT/$APP_NAME" -name "$FILE" -not -path "*/build/*" | head -n 1)"
+  if [ -n "$TARGET" ]; then
+    cp "$OUT/app-screen/$FILE" "$TARGET"
+    echo "replaced $TARGET"
+  else
+    echo "WARNING: no $FILE in the project, so the app keeps Apple's standard screen."
+    echo "The files that are there:"
+    find "$OUT/$APP_NAME" \( -name "*.html" -o -name "*.css" -o -name "*.js" \) -not -path "*/build/*"
+  fi
+done
+}
 
 # Everything below is one function, so that all it prints can be sent to the log as well.
 # (Written this way so that the script also runs with "sh scripts/build-mac.sh".)
@@ -51,18 +92,7 @@ fi
 
 PROJECT="$OUT/$APP_NAME/$APP_NAME.xcodeproj"
 
-# The app's only screen: Apple's converter makes one with an icon and one line of text.
-# Ours, in safari/app-screen, says how to switch the extension on. Script.js stays Apple's.
-echo "== Putting our own screen into the app"
-for FILE in Main.html Style.css; do
-  TARGET="$(find "$OUT/$APP_NAME" -name "$FILE" -not -path "*/build/*" | head -n 1)"
-  if [ -n "$TARGET" ]; then
-    cp "$OUT/app-screen/$FILE" "$TARGET"
-    echo "replaced $TARGET"
-  else
-    echo "WARNING: no $FILE in the project, so the app keeps Apple's standard screen."
-  fi
-done
+put_screen
 echo "== What the project holds"
 xcodebuild -list -project "$PROJECT"
 
@@ -85,4 +115,8 @@ echo "Next: open \"$PROJECT\" and follow \"Safari on macOS and iOS\" in the READ
 open "$PROJECT"
 }
 
-main 2>&1 | tee "$LOG"
+if [ "${1:-}" = "screen" ]; then
+  { put_screen && echo "Done. Press Run in Xcode to see it."; } 2>&1 | tee "$LOG"
+else
+  main 2>&1 | tee "$LOG"
+fi
